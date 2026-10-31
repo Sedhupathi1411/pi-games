@@ -1,0 +1,54 @@
+# Resized copies of assets/original/, built by `make assets`. Format: src/pigames/engine/assets.py
+# Kenney's Pirate Pack is smooth vector-style art: everything is halved with the "smooth" filter.
+# Ship sprites point their bow DOWN. "ship (n)": n = 1-6 sail colour (white, black, red, green,
+# blue, yellow), +6 / +12 = more damaged, +18 = wreck.
+
+[[build]]
+source = "kenney_pirate-pack/Tilesheet/tiles_sheet.png" # 16 x 6 tiles of 64px -> 32px
+name = "tiles"
+scale = 0.5
+filter = "smooth"
+
+[[build]]
+source = "kenney_pirate-pack/PNG/Default size/Ships/ship (*).png" # 66 x 113 -> 32 x 56
+height = 56
+filter = "smooth"
+
+[[build]]
+source = "kenney_pirate-pack/PNG/Default size/Ships/dinghyLarge1.png" # rammer
+height = 28
+filter = "smooth"
+
+[[build]]
+source = "kenney_pirate-pack/PNG/Default size/Ship parts/cannon.png" # fort turret, muzzle right
+height = 12
+filter = "smooth"
+
+[[build]]
+source = "kenney_pirate-pack/PNG/Default size/Ship parts/cannonBall.png"
+height = 6
+filter = "smooth"
+
+[[build]]
+source = "kenney_pirate-pack/PNG/Default size/Ship parts/crew (1).png" # survivors: repair
+height = 15
+filter = "smooth"
+
+[[build]]
+source = "kenney_pirate-pack/PNG/Default size/Ship parts/wood (*).png" # debris
+scale = 0.6
+filter = "smooth"
+
+[[build]]
+source = "kenney_pirate-pack/PNG/Default size/Effects/explosion*.png"
+scale = 0.5
+filter = "smooth"
+
+[[build]]
+source = "kenney_pirate-pack/PNG/Default size/Effects/fire*.png"
+scale = 0.6
+filter = "smooth"
+
+[[build]]
+source = "lilita-one/LilitaOne-Regular.ttf" # chunky like Kenney's art; drawn antialiased
+name = "LilitaOne"

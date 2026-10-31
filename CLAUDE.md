@@ -77,5 +77,12 @@ See README.md for the workflow.
 - Kenney pixel packs: use the `Tilemap/*_packed.png` sheets (no spacing), scale exactly 2x with
   the default "pixel" filter, slice with `assets.sheet()`. Pixel Platformer terrain is a 4x4 autotile
   set per row: open-both / open-left / closed / open-right (see `latchkey.ground_tile`).
+- Smooth (non-pixel) art: build with `filter = "smooth"`, pass `smooth=True` to `text.draw`, and
+  pre-rotate with `rotozoom` in setup. Never `set_alpha(None)` on a per-pixel-alpha sprite you
+  reuse: it drops the alpha (black box). Fade with `set_alpha(n)` and restore with 255.
+- Kenney Pirate Pack: ship art points its bow DOWN; island tiles have no inside corners, so
+  islands are rectangles (`broadside.world.islands` enforces it).
+- Enemy AI that shoots: lead the target by relative velocity, or two ships circle each other
+  forever; under-lead on purpose (Broadside: 60%) so dodging works. Probe for land at 2 distances.
 - Platformer level design: check jump reach against the physics constants (Latchkey: 3 tiles up,
   3-4 across) and that the way back exists when the goal makes you return (a ladder was missing).

@@ -24,31 +24,39 @@ def draw(
     anchor: Anchor = "topleft",
     font: Path | None = None,
     outline: Color | None = None,
+    smooth: bool = False,
 ) -> None:
     """Draw `text` with `font` (a .ttf path, e.g. `assets.path("font.ttf")`) or the default.
 
     Pixel fonts stay crisp only at multiples of their design size, e.g. 8, 16, 24.
     `outline` adds a border in that colour so text reads on any background.
+    `smooth` antialiases: for non-pixel fonts, which look jagged without it.
     """
-    surface = _render(text, size, color, font, outline)
+    surface = _render(text, size, color, font, outline, smooth=smooth)
     rect = surface.get_rect(**{anchor: pos})
     screen.blit(surface, rect)
 
 
 @lru_cache(maxsize=256)
 def _render(
-    text: str, size: int, color: Color, font: Path | None, outline: Color | None
+    text: str,
+    size: int,
+    color: Color,
+    font: Path | None,
+    outline: Color | None,
+    *,
+    smooth: bool = False,
 ) -> pygame.Surface:
     # No ligatures: in pixel fonts a joined "fl" reads like "A". pygame can't switch them
     # off, but an invisible zero-width non-joiner between characters stops the shaper.
     text = NO_LIGATURE.join(text)
-    fill = _font(font, size).render(text, False, color)  # no antialiasing: crisper and faster
+    fill = _font(font, size).render(text, smooth, color)  # pixel fonts: crisper and faster
     if outline is None:
         return fill
     # Stamp the text in the outline colour around all 8 neighbours, then the fill on top.
     # Thin enough not to fill the holes in letters: 1px up to size 31, then grows with size.
     width = max(1, size // 16)
-    border = _font(font, size).render(text, False, outline)
+    border = _font(font, size).render(text, smooth, outline)
     surface = pygame.Surface(
         (fill.get_width() + 2 * width, fill.get_height() + 2 * width), pygame.SRCALPHA
     )
