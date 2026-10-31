@@ -41,6 +41,21 @@ class Assets:
     def image(self, name: str) -> pygame.Surface:
         return pygame.image.load(self.root / f"{name}.png").convert_alpha()
 
+    def sheet(self, name: str, tile: int, *, spacing: int = 0) -> list[pygame.Surface]:
+        """Slice a sprite sheet of square `tile`-px cells, row by row: index = row * cols + col.
+
+        The cells share the sheet's pixels (subsurfaces), so slicing costs no memory.
+        """
+        image = self.image(name)
+        step = tile + spacing
+        cols = (image.get_width() + spacing) // step
+        rows = (image.get_height() + spacing) // step
+        return [
+            image.subsurface((col * step, row * step, tile, tile))
+            for row in range(rows)
+            for col in range(cols)
+        ]
+
     def path(self, name: str) -> Path:
         """Path to a built file, e.g. a font: `text.draw(..., font=assets.path("font.ttf"))`."""
         return self.root / name

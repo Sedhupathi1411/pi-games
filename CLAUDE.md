@@ -25,6 +25,10 @@ See README.md for the workflow.
   Never read raw keys or GPIO in a game. `q` is reserved (hold = back to menu).
 - Keep game rules in a pygame-free class (see `snake.Board`) and unit test them.
 - Settings and high scores go through `self.storage` (persisted JSON), never ad-hoc files.
+  Games with levels use `engine/progress.py` (unlocks + per-level bests) on top of it.
+- Reuse the shared engine blocks before writing new ones: `engine/tilemap.py` (text-grid
+  levels + box-vs-tile collision), `engine/progress.py`, `Assets.sheet()` (slice packed
+  sprite sheets). Something two games need belongs in `engine/`, generic and tested.
 - Each game may ship its own font (a pixel .ttf in its assets). Draw text only via
   `text.draw(..., font=assets.path("x.ttf"))`. It caches; use multiples of the font's pixel size.
 
@@ -70,3 +74,8 @@ See README.md for the workflow.
   sprite: forgive scratches rather than cause ghost hits from transparent pixels. Measure the
   sprite's alpha to place them.
 - Precompute rotations and other per-sprite transforms in setup / on settings change, never per frame.
+- Kenney pixel packs: use the `Tilemap/*_packed.png` sheets (no spacing), scale exactly 2x with
+  the default "pixel" filter, slice with `assets.sheet()`. Pixel Platformer terrain is a 4x4 autotile
+  set per row: open-both / open-left / closed / open-right (see `latchkey.ground_tile`).
+- Platformer level design: check jump reach against the physics constants (Latchkey: 3 tiles up,
+  3-4 across) and that the way back exists when the goal makes you return (a ladder was missing).

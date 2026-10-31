@@ -54,6 +54,17 @@ Each game can ship its own pixel font. Credit every third-party asset in
 [CREDITS.md](CREDITS.md), and only use licenses that allow redistribution,
 because this repo is public.
 
+### Shared building blocks
+
+Reuse these instead of writing your own (each module's docstring shows usage):
+
+- `engine/tilemap.py`: levels as text grids (`TileMap.parse`) and boxes that slide
+  through them without passing walls (`move`, with one-way platforms). No pygame,
+  so rules built on it are unit testable.
+- `engine/progress.py`: level unlocks and per-level best scores, saved in the
+  game's storage (`~/.local/state/pigames/<game>.json`).
+- `Assets.sheet(name, tile)`: slice a packed sprite sheet into tiles.
+
 ### Controls
 
 Games never see buttons or GPIO pins, only **named triggers** bound to

@@ -1,0 +1,21 @@
+# Resized copies of assets/original/, built by `make assets`. Format: src/pigames/engine/assets.py
+# Pixel art: every sheet is scaled exactly 2x with the default "pixel" filter, so it stays crisp.
+# The game slices the sheets with `assets.sheet(...)`; tile sizes below are the built (2x) ones.
+
+[[build]]
+source = "kenney_pixel-platformer/Tilemap/tilemap_packed.png" # 20 x 9 tiles of 36px
+name = "tiles"
+scale = 2
+
+[[build]]
+source = "kenney_pixel-platformer/Tilemap/tilemap-characters_packed.png" # 9 x 3 of 48px
+name = "characters"
+scale = 2
+
+[[build]]
+source = "kenney_pixel-platformer/Tilemap/tilemap-backgrounds_packed.png" # 8 x 3 of 48px
+name = "backgrounds"
+scale = 2
+
+[[build]]
+source = "pixelify-sans/PixelifySans.ttf" # crisp at 16 / 24 / 32 / 48
