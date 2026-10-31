@@ -1,0 +1,100 @@
+# Resized copies of assets/original/, built by `make assets`. Format: src/pigames/engine/assets.py
+# Kenney's Shooting Gallery is smooth vector-style art: scaled with the "smooth" filter, mostly
+# halved. Target / duck / plate sizes must match the hit shapes in world.py (TARGET, DUCK, PLATE).
+# Ducks face RIGHT; the game mirrors them for the lane that slides left.
+
+[[build]]
+source = "kenney_shooting-gallery/PNG/Stall/*.png" # wood wall, curtains, grass, water, trees, clouds
+scale = 0.5
+filter = "smooth"
+
+# --- targets: back lane discs (64 px), front lane plates (44 px), middle lane ducks (48 px)
+
+[[build]]
+source = "kenney_shooting-gallery/PNG/Objects/target_red2.png"
+name = "target_red"
+height = 64
+filter = "smooth"
+
+[[build]]
+source = "kenney_shooting-gallery/PNG/Objects/target_colored.png"
+name = "target_blue"
+height = 64
+filter = "smooth"
+
+[[build]]
+source = "kenney_shooting-gallery/PNG/Objects/target_white.png"
+name = "target_white"
+height = 64
+filter = "smooth"
+
+[[build]]
+source = "kenney_shooting-gallery/PNG/Objects/target_red1.png"
+name = "plate_red"
+height = 44
+filter = "smooth"
+
+[[build]]
+source = "kenney_shooting-gallery/PNG/Objects/target_colored.png"
+name = "plate_blue"
+height = 44
+filter = "smooth"
+
+[[build]]
+source = "kenney_shooting-gallery/PNG/Objects/target_white.png"
+name = "plate_white"
+height = 44
+filter = "smooth"
+
+[[build]]
+source = "kenney_shooting-gallery/PNG/Objects/duck_target_yellow.png"
+name = "duck_yellow"
+height = 48
+filter = "smooth"
+
+[[build]]
+source = "kenney_shooting-gallery/PNG/Objects/duck_target_brown.png"
+name = "duck_brown"
+height = 48
+filter = "smooth"
+
+[[build]]
+source = "kenney_shooting-gallery/PNG/Objects/duck_white.png" # no bullseye: don't shoot
+height = 48
+filter = "smooth"
+
+[[build]]
+source = "kenney_shooting-gallery/PNG/Objects/stick_*.png"
+scale = 0.5
+filter = "smooth"
+
+[[build]]
+source = "kenney_shooting-gallery/PNG/Objects/shot_*_small.png" # bullet holes
+scale = 0.5
+filter = "smooth"
+
+[[build]]
+source = "kenney_shooting-gallery/PNG/Objects/rifle.png"
+scale = 0.4
+filter = "smooth"
+
+# --- HUD
+
+[[build]]
+source = "kenney_shooting-gallery/PNG/HUD/crosshair_*_large.png"
+scale = 0.6
+filter = "smooth"
+
+[[build]]
+source = "kenney_shooting-gallery/PNG/HUD/icon_*.png"
+scale = 0.5
+filter = "smooth"
+
+[[build]]
+source = "kenney_shooting-gallery/PNG/HUD/text_*.png" # digits, + x, READY? GO! TIME UP! ...
+scale = 0.6
+filter = "smooth"
+
+[[build]]
+source = "lilita-one/LilitaOne-Regular.ttf"
+name = "LilitaOne"

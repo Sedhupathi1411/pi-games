@@ -86,3 +86,5 @@ See README.md for the workflow.
   forever; under-lead on purpose (Broadside: 60%) so dodging works. Probe for land at 2 distances.
 - Platformer level design: check jump reach against the physics constants (Latchkey: 3 tiles up,
   3-4 across) and that the way back exists when the goal makes you return (a ladder was missing).
+- Score goals for aim games: tune them with a bot that plays like a person (Midway: ~0.9s per
+  target on buttons, aim wobble, wind misjudged by +-35%). A perfect bot scored ~5x more.
