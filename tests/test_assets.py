@@ -3,7 +3,7 @@ from pathlib import Path
 import pygame
 import pytest
 
-from pigames.build_assets import GAMES
+from pigames.build_assets import manifests
 from pigames.engine.assets import MANIFEST, build, plan, target_size
 
 
@@ -38,9 +38,7 @@ def test_target_size(resize: dict[str, object], expected: tuple[int, int]) -> No
     assert target_size((80, 40), resize) == expected
 
 
-@pytest.mark.parametrize(
-    "manifest", sorted(GAMES.glob(f"*/{MANIFEST}")), ids=lambda p: p.parent.name
-)
+@pytest.mark.parametrize("manifest", manifests(), ids=lambda p: p.parent.name)
 def test_built_assets_are_committed(manifest: Path) -> None:
     missing = [str(job.output) for job in plan(manifest.parent) if not job.output.exists()]
     assert not missing, f"run `make assets`: {missing}"

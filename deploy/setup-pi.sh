@@ -23,6 +23,12 @@ uv sync --frozen --no-dev
 echo "==> Access to the display and input devices without root"
 sudo usermod -aG video,render,input "$USER"
 
+echo "==> Let the console power off / restart the Pi (Settings), and nothing else as root"
+echo "$USER ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot" \
+  | sudo tee /etc/sudoers.d/pi-games >/dev/null
+sudo chmod 440 /etc/sudoers.d/pi-games
+sudo visudo -cf /etc/sudoers.d/pi-games
+
 echo "==> Boot straight into the console"
 sed -e "s|@USER@|$USER|g" -e "s|@DIR@|$DIR|g" deploy/pi-games.service \
   | sudo tee /etc/systemd/system/pi-games.service >/dev/null

@@ -135,7 +135,8 @@ src/pigames/
   config.py          resolution, FPS, reserved exit key
   engine/            Game base class, Controls (key manager), App loop, cached text
   games/             one module per game; registry in __init__.py
-  menu.py            home screen + update flow
+  menu/              home screen + update flow, settings (power off, restart, reset data)
+  power.py           power off / reboot (only on the Pi)
   updater.py         git fetch / fast-forward pull
 deploy/              Pi setup script, systemd unit, launcher
 ```

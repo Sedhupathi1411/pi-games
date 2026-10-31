@@ -1,7 +1,8 @@
 # Credits
 
 Third-party assets used in this repo. The original files and their licenses are kept
-next to each game in `src/pigames/games/<game>/assets/original/`.
+next to each game in `src/pigames/games/<game>/assets/original/` (the menu's in
+`src/pigames/menu/assets/original/`).
 
 | Asset | Author | Source | License | Used in |
 |---|---|---|---|---|
@@ -12,3 +13,4 @@ next to each game in `src/pigames/games/<game>/assets/original/`.
 | Shooting Gallery (stall, curtains, water, grass, targets, ducks, HUD digits and words, rifle) | [Kenney](https://www.kenney.nl) | [kenney.nl/assets/shooting-gallery](https://kenney.nl/assets/shooting-gallery) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Midway |
 | Lilita One (font) | Juan Montoreano | [github.com/google/fonts/tree/main/ofl/lilitaone](https://github.com/google/fonts/tree/main/ofl/lilitaone) | [SIL OFL 1.1](https://openfontlicense.org) | Broadside, Midway |
 | Pixelify Sans (font) | The Pixelify Sans Project Authors | [github.com/eifetx/Pixelify-Sans](https://github.com/eifetx/Pixelify-Sans) | [SIL OFL 1.1](https://openfontlicense.org) | Updraft, Latchkey, Slingshot |
+| Press Start 2P (font) | The Press Start 2P Project Authors | [github.com/google/fonts/tree/main/ofl/pressstart2p](https://github.com/google/fonts/tree/main/ofl/pressstart2p) | [SIL OFL 1.1](https://openfontlicense.org) | Menu (titles) |

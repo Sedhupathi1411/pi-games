@@ -18,6 +18,14 @@ def default_root() -> Path:
     return Path(state_home) / "pigames"
 
 
+def clear_all(root: Path | None = None) -> int:
+    """Delete every game's saved data (the settings screen's reset). Returns the files removed."""
+    files = sorted((root or default_root()).glob("*.json"))
+    for file in files:
+        file.unlink()
+    return len(files)
+
+
 class Storage:
     def __init__(self, name: str, root: Path | None = None) -> None:
         self.path = (root or default_root()) / f"{name}.json"

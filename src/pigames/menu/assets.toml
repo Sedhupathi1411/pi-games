@@ -1,0 +1,5 @@
+# Resized copies of assets/original/, built by `make assets`. Format: src/pigames/engine/assets.py
+
+[[build]]
+source = "press-start-2p/PressStart2P-Regular.ttf" # titles; 8px design: crisp at 16 / 24 / 32
+name = "PressStart2P"
