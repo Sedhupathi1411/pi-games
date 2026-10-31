@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 screenshots/
+.claude/worktrees/
+.claude/settings.local.json
