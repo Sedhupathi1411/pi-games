@@ -1,0 +1,40 @@
+[project]
+name = "pi-games"
+version = "0.1.0"
+description = "A tiny game console for the Raspberry Pi Zero 2 W"
+readme = "README.md"
+requires-python = ">=3.13,<3.14" # Raspberry Pi OS Trixie ships Python 3.13
+dependencies = ["pygame-ce>=2.5.8"]
+
+[project.scripts]
+pigames = "pigames.__main__:main"
+
+[dependency-groups]
+dev = ["mypy>=1.18", "pytest>=8.4", "ruff>=0.14"]
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "PL"]
+ignore = [
+  "PLR2004", # magic numbers are normal in game code
+  "RUF012",  # games declare `controls = {...}` on the class; Game types it as ClassVar
+]
+
+[tool.mypy]
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore:no fast renderer available"]  # headless test display
+
+[tool.uv.build-backend]
+module-name = "pigames"
+
+[tool.ruff.lint.pylint]
+max-args = 6
