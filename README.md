@@ -9,6 +9,7 @@ from git.
 ```sh
 make dev               # the console in a window
 make play GAME=snake   # jump straight into one game
+make shot GAME=snake   # headless screenshot -> screenshots/snake.png
 make check             # lint, format check, type check, tests (same as CI)
 make fix               # auto-format and auto-fix lint
 ```
@@ -39,6 +40,19 @@ GAME = Pong
 That's it: the menu discovers it, and the test suite automatically smoke-tests
 it. Put the rules in a plain class with no pygame in it, like `Board` in
 `snake.py`, so they can be unit tested.
+
+### Assets, fonts and screen size
+
+The screen is fixed at 640x360. A game may draw on a smaller centred area
+(`size = (360, 360)` for square, `(202, 360)` for portrait) if its design needs
+it, but full-screen 16:9 is preferred.
+
+Games with assets are packages. Downloads go untouched into
+`games/<name>/assets/original/`. `games/<name>/assets.toml` declares resized
+copies, and `make assets` builds them (format in `src/pigames/engine/assets.py`).
+Each game can ship its own pixel font. Credit every third-party asset in
+[CREDITS.md](CREDITS.md), and only use licenses that allow redistribution,
+because this repo is public.
 
 ### Controls
 

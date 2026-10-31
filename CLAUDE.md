@@ -7,14 +7,66 @@ See README.md for the workflow.
 ## Rules
 
 - Python 3.13 (matches Trixie). pygame-ce. Run `make check` before calling work done.
-- Games live in `src/pigames/games/<name>.py`, subclass `Game`, and export `GAME = Cls`.
-  Nothing else registers a game.
-- Input goes only through named triggers bound to letters a-z (`controls = {...}`).
-  Never read raw keys or GPIO in a game. `q` is reserved (hold = back to menu).
-- Draw at the fixed 640x360 (`config.WIDTH/HEIGHT`). No per-frame allocation, file loading
-  or text rendering outside `text.draw` (it caches).
-- Load assets in `setup()` onto `self`, never at module level: all game modules are imported
-  at menu start, so module-level assets cost memory forever (`tests/test_games.py` enforces it).
-- Keep game rules in a pygame-free class (see `snake.Board`) and unit test them.
 - Favour obvious, local code over clever abstractions: one concept, one place.
 - No audio stack. A piezo buzzer over GPIO is planned later.
+
+### Screen
+
+- The screen is **fixed at 640x360** (`config.WIDTH/HEIGHT`), upscaled 3x to the 1080p
+  monitor. Never change it; design every game and asset for it.
+- Prefer full-screen 16:9 games. If a game truly needs it, set `size = (360, 360)` (square)
+  or a portrait size like `(202, 360)`; the engine centres it with black borders.
+
+### Games
+
+- A game is `src/pigames/games/<name>.py`, or a package `games/<name>/` if it has assets.
+  It subclasses `Game` and exports `GAME = Cls`. Nothing else registers a game.
+- Input goes only through named triggers bound to letters a-z (`controls = {...}`).
+  Never read raw keys or GPIO in a game. `q` is reserved (hold = back to menu).
+- Keep game rules in a pygame-free class (see `snake.Board`) and unit test them.
+- Settings and high scores go through `self.storage` (persisted JSON), never ad-hoc files.
+- Each game may ship its own font (a pixel .ttf in its assets). Draw text only via
+  `text.draw(..., font=assets.path("x.ttf"))`. It caches; use multiples of the font's pixel size.
+
+### Performance
+
+- No per-frame allocation, file loading or uncached text rendering.
+- Load assets in `setup()` onto `self`, never at module level: all game modules are imported
+  at menu start, so module-level assets cost memory forever (`tests/test_games.py` enforces it).
+
+### Assets
+
+- Keep downloaded files **untouched** in `games/<name>/assets/original/`, with their license.
+- Declare the resized versions in `games/<name>/assets.toml` and run `make assets`. That writes
+  the built files to `games/<name>/assets/`; commit them, the Pi never builds. To resize, edit
+  the manifest and rebuild; never hand-edit the built files. Format: `engine/assets.py`.
+- Only use assets whose license allows redistribution in this **public** repo (CC0, CC-BY,
+  OFL...). "No redistribution" licenses (common on itch.io free packs) are not OK.
+- Every third-party asset (art, fonts, sounds) gets an entry in `CREDITS.md` (what, author,
+  source URL, license, which game) in the same commit that adds it.
+
+## Workflow (saves rediscovery)
+
+- `make dev` / `make play GAME=x` (window) · `make shot GAME=x FRAMES=n` (headless PNG in
+  `screenshots/`; view it to check visuals; the monitor shows it 3x) · `make assets` · `make check`.
+- New game checklist: package `games/<name>/` -> originals + license in `assets/original/` ->
+  `assets.toml` -> `make assets` -> rules in a pure `world.py` with tests -> `__init__.py` draws
+  -> `CREDITS.md` row -> `make check` -> `make shot`. Generic tests already smoke-run every game,
+  enforce no module-level assets and that built assets are committed.
+- Games are original designs. A genre is fine (one-button flyer, snake-like); don't clone a
+  specific existing game's design or name.
+- Releases: push `main`; CI runs `make check` and fast-forwards `stable`, which the Pi pulls.
+
+## Learned
+
+- Asset sources: Kenney (kenney.nl, CC0) is the default. Its downloads need a browser, so ask the
+  user to download and extract into ~/Downloads. OFL fonts can be fetched directly from
+  `github.com/google/fonts/raw/main/ofl/<name>/`.
+- Text on light/pastel art: **dark fill + light `outline=`** (white text on pale sky was
+  unreadable). Thick outlines fill letter holes; the engine uses size//16.
+- Pixel fonts: check crisp sizes once (Pixelify Sans: 16/24/32/48). Ligatures are disabled in
+  `text.draw` (Pixelify's "fl" looked like "A").
+- Collisions: geometric hitboxes (circle, triangles) in the pure rules module, sized *inside* the
+  sprite: forgive scratches rather than cause ghost hits from transparent pixels. Measure the
+  sprite's alpha to place them.
+- Precompute rotations and other per-sprite transforms in setup / on settings change, never per frame.

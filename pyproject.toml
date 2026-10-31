@@ -23,6 +23,7 @@ line-length = 100
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "PL"]
 ignore = [
   "PLR2004", # magic numbers are normal in game code
+  "PLR0913", # many keyword-only options (e.g. text.draw) read fine
   "RUF012",  # games declare `controls = {...}` on the class; Game types it as ClassVar
 ]
 
@@ -35,6 +36,3 @@ filterwarnings = ["ignore:no fast renderer available"]  # headless test display
 
 [tool.uv.build-backend]
 module-name = "pigames"
-
-[tool.ruff.lint.pylint]
-max-args = 6

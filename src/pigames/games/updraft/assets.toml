@@ -1,0 +1,45 @@
+# Resized copies of assets/original/, built by `make assets`. Format: src/pigames/engine/assets.py
+# Kenney's art is vector-style, so it is scaled "smooth"; the pixel font is copied as is.
+
+[[build]]
+source = "kenney_tappy-plane/PNG/Planes/plane*.png" # 4 colours x 3 propeller frames
+height = 36
+filter = "smooth"
+
+[[build]]
+source = "kenney_tappy-plane/PNG/rock*.png" # must match ROCK_WIDTH/HEIGHT in world.py
+height = 180
+filter = "smooth"
+
+[[build]]
+source = "kenney_tappy-plane/PNG/ground*.png"
+height = 36
+filter = "smooth"
+
+[[build]]
+source = "kenney_tappy-plane/PNG/background.png" # tiles seamlessly, scrolls as parallax
+width = 640
+filter = "smooth"
+
+[[build]]
+source = "kenney_tappy-plane/PNG/star*.png"
+height = 20
+filter = "smooth"
+
+[[build]]
+source = "kenney_tappy-plane/PNG/puff*.png"
+scale = 0.5
+filter = "smooth"
+
+[[build]]
+source = "kenney_tappy-plane/PNG/UI/text*.png"
+scale = 0.5
+filter = "smooth"
+
+[[build]]
+source = "kenney_tappy-plane/PNG/UI/medal*.png"
+scale = 0.5
+filter = "smooth"
+
+[[build]]
+source = "pixelify-sans/PixelifySans.ttf" # crisp at 16 / 24 / 32 / 48
