@@ -1,0 +1,41 @@
+# Resized copies of assets/original/, built by `make assets`. Format: src/pigames/engine/assets.py
+# Kenney's Simple Space is flat vector-style white art: scaled "smooth", tinted in setup().
+# Sizes are of the 64px canvas; most sprites fill only its middle 48px (radii in world.py).
+
+[[build]]
+source = "kenney_simple-space/PNG/Default/ship_[EGHIJL].png" # pick-your-ship, nose up
+height = 32
+filter = "smooth"
+
+[[build]]
+source = "kenney_simple-space/PNG/Default/station_[AB].png" # small / large anchor
+height = 48
+filter = "smooth"
+
+[[build]]
+source = "kenney_simple-space/PNG/Default/station_C.png" # the exit station
+height = 52
+filter = "smooth"
+
+[[build]]
+source = "kenney_simple-space/PNG/Default/meteor_detailed*.png" # same canvas: rotates about its centre
+height = 40
+filter = "smooth"
+
+[[build]]
+source = "kenney_simple-space/PNG/Default/enemy_D.png" # patrolling drone
+height = 36
+filter = "smooth"
+
+[[build]]
+source = "kenney_simple-space/PNG/Default/star_medium.png" # crystals
+height = 28
+filter = "smooth"
+
+[[build]]
+source = "kenney_simple-space/PNG/Default/star_[st]*.png" # background sparkle
+height = 16
+filter = "smooth"
+
+[[build]]
+source = "pixelify-sans/PixelifySans.ttf" # crisp at 16 / 24 / 32 / 48
