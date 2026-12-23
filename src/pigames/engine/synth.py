@@ -1,6 +1,5 @@
 """Small sound effects made from a few numbers. `make assets` writes them as .wav files.
 
-They play on the phone: Bluetooth sound from the Pi would slow the Wi-Fi the controller needs.
 In a game's assets.toml:
 
     [[sound]]

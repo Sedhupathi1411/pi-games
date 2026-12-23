@@ -16,7 +16,7 @@ from pigames.engine import text
 from pigames.engine.controls import Controls
 from pigames.engine.game import Game
 from pigames.engine.pad import Pad
-from pigames.engine.remote import CHOOSE, Remote
+from pigames.engine.remote import AIM, CHOOSE, Remote
 from pigames.engine.speaker import Speaker
 
 log = logging.getLogger(__name__)
@@ -130,6 +130,8 @@ class App:
             if event.type == CHOOSE:
                 self.choose(event.game)
                 game, view = self._stack[-1]
+            if event.type == AIM:
+                game.input.drag(event.x, event.y)
             game.input.handle(event)
             self._system.handle(event)
 

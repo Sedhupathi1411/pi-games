@@ -11,6 +11,7 @@ import pygame
 from pigames.config import HEIGHT, WIDTH
 from pigames.engine import Game, text
 from pigames.engine.assets import Assets
+from pigames.engine.pad import Pad, draw_hints
 from pigames.games.midway.world import (
     CLIP,
     LANES,
@@ -21,6 +22,11 @@ from pigames.games.midway.world import (
 )
 
 assets = Assets(__file__)
+
+MENU = Pad(left_right="Change", up_down="Setting", a="Start")
+PLAY = Pad(aim="Aim", a="Fire", b="Reload")
+NEXT = Pad(a="Next round")
+OVER = Pad(a="Play again", b="Menu")
 
 SETTINGS = {"Aim": ["Normal", "Fast", "Slow"], "Round": ["45s", "60s", "30s"]}
 AIM_SPEEDS = {"Slow": 0.75, "Normal": 1.0, "Fast": 1.3}
@@ -42,6 +48,7 @@ INTRO_TIME, GO_TIME = 1.4, 0.6  # READY? then GO!
 RESULT_DELAY = 0.8  # before the round-over screen accepts input, so a late shot doesn't skip it
 POPUP_TIME, MARK_TIME = 0.8, 0.5
 RECOIL_TIME = 0.08
+LAST_SECONDS = 6  # the clock ticks aloud at the end of a round
 BLINK_HZ = 4
 
 INK = (60, 40, 30)
@@ -50,9 +57,43 @@ RED = (205, 50, 30)
 GOLD = (255, 204, 0)
 
 
+class Strip:
+    """Cover in front of a lane: tiles side by side with a wavy top. Only the top needs slow
+    blending with what is behind it; the rest is solid."""
+
+    def __init__(self, tiles: list[pygame.Surface], below: int) -> None:
+        self.period = sum(tile.get_width() for tile in tiles)
+        height = min(tiles[0].get_height(), below)
+        width = WIDTH + self.period
+        whole = pygame.Surface((width, height), pygame.SRCALPHA)
+        x, n = 0, 0
+        while x < width:
+            whole.blit(tiles[n % len(tiles)], (x, 0))
+            x, n = x + tiles[n % len(tiles)].get_width(), n + 1
+        solid = height
+        while solid > 0 and all(whole.get_at((x, solid - 1)).a == 255 for x in range(width)):
+            solid -= 1
+        self.solid = solid  # first row without holes
+        self.top = whole.subsurface((0, 0, width, solid)).copy() if solid else None
+        self.rest = whole.subsurface((0, solid, width, height - solid)).convert()
+
+    def draw(self, screen: pygame.Surface, y: int, offset: int) -> None:
+        area = (-offset % self.period, 0, WIDTH, HEIGHT)
+        if self.top:
+            screen.blit(self.top, (0, y), area)
+        screen.blit(self.rest, (0, y + self.solid), area)
+
+
 class Midway(Game):
     title = "Shooting Gallery"
     controls = {"up": "w", "down": "s", "left": "a", "right": "d", "fire": "j", "reload": "k"}
+    buzzes = {
+        "hit": (20,),
+        "bullseye": (25, 40, 40),
+        "white": (200,),
+        "cleared": (40, 60, 40, 60, 80),
+        "failed": (180, 80, 180),
+    }
 
     def setup(self) -> None:
         self.font = assets.path("LilitaOne.ttf")
@@ -63,6 +104,9 @@ class Midway(Game):
         self._load_art()
         self.clouds = [[80.0, 52.0], [330.0, 70.0], [520.0, 48.0]]  # [x, y], drift with the wind
         self._new_run(demo=True)
+
+    def pad(self) -> Pad:
+        return {"menu": MENU, "result": NEXT, "over": OVER}.get(self.state, PLAY)
 
     def _load_art(self) -> None:
         self.backdrop = pygame.Surface((WIDTH, HEIGHT)).convert()
@@ -75,6 +119,8 @@ class Midway(Game):
         self.cloud_art = [assets.image("cloud1"), assets.image("cloud2")]
         self.grass = [assets.image("grass1"), assets.image("grass2")]
         self.water = [assets.image("water1"), assets.image("water2")]
+        self.grass_strip = Strip(self.grass, below=WATER1_Y - GRASS_Y + 40)
+        self.water_strips = [Strip([image], below=80) for image in self.water]
         curtain = assets.image("curtain")
         self.curtains = (curtain, pygame.transform.flip(curtain, True, False))
         self.valance = assets.image("curtain_straight")
@@ -148,43 +194,64 @@ class Midway(Game):
             self._update_menu()
             self.world.step(dt)  # the stall runs behind the menu
         elif self.state == "intro":
-            self.world.step(dt, dx=self._dx(), dy=self._dy())
+            self.world.step(dt, dx=self._dx(), dy=self._dy(), dragged=self.input.dragged)
             self.world.time_left = self.world.duration  # the clock waits for GO
             if since > INTRO_TIME + GO_TIME:
                 self._enter("play")
+            elif since > INTRO_TIME >= since - dt:
+                self.effect("go")
         elif self.state == "play":
             self._update_play(dt)
         elif since > RESULT_DELAY and self.input.pressed("fire"):
+            self.effect("start")
             if self.state == "result":
                 self.world = self.world.next_round()
                 self.popups.clear()
                 self._enter("intro")
-            else:  # game over -> menu
-                self._new_run(demo=True)
+            else:
+                self._new_run()
+        elif since > RESULT_DELAY and self.state == "over" and self.input.pressed("reload"):
+            self.effect("select")
+            self._new_run(demo=True)
         self._update_effects(dt)
 
     def _update_menu(self) -> None:
         if self.input.pressed("up") or self.input.pressed("down"):
             self.row = (self.row + (1 if self.input.pressed("down") else -1)) % len(SETTINGS)
+            self.effect("select")
         step = self.input.pressed("right") - self.input.pressed("left")
         if step:
             name = list(SETTINGS)[self.row]
             options = SETTINGS[name]
             self.choice[name] = options[(options.index(self.choice[name]) + step) % len(options)]
             self.storage.set(name, self.choice[name])
+            self.effect("select")
         if self.input.pressed("fire"):
+            self.effect("start")
             self._new_run()
 
     def _update_play(self, dt: float) -> None:
         world = self.world
+        reloading, calm = world.gun.reloading, not world.wind.warning
+        seconds = math.ceil(world.time_left)
         world.step(
             dt,
             dx=self._dx(),
             dy=self._dy(),
+            dragged=self.input.dragged,
             fire=self.input.pressed("fire"),
             reload=self.input.pressed("reload"),
         )
+        if world.gun.reloading and not reloading:
+            self.effect("reload")
+        if calm and world.wind.warning:
+            self.effect("gust")
+        if math.ceil(world.time_left) < seconds <= LAST_SECONDS:
+            self.effect("tick")
         for shot in world.shots:
+            self.effect("shot")
+            if shot.kind != "miss":
+                self.effect(shot.kind)
             self.fired_at = self.clock
             self.marks.append((shot.x, shot.y, self.clock))
             if shot.kind != "miss":
@@ -196,11 +263,13 @@ class Midway(Game):
         world = self.world
         if world.passed:
             self._enter("result")
+            self.effect("cleared")
         else:
             self.new_best = world.total > self.storage.get("best", 0)
             if self.new_best:
                 self.storage.set("best", world.total)
             self._enter("over")
+            self.effect("failed")
         if world.number > self.storage.get("best_round", 0) and world.passed:
             self.storage.set("best_round", world.number)
 
@@ -253,11 +322,11 @@ class Midway(Game):
             screen.blit(art, (x, y))
         sway = WAVE_SWAY * math.sin(self.world.time * 1.3)
         self._draw_lane(screen, 0)
-        self._draw_strip(screen, self.grass, GRASS_Y, 0)
+        self.grass_strip.draw(screen, GRASS_Y, 0)
         self._draw_lane(screen, 1)
-        self._draw_strip(screen, self.water[:1], WATER1_Y, round(sway))
+        self.water_strips[0].draw(screen, WATER1_Y, round(sway))
         self._draw_lane(screen, 2)
-        self._draw_strip(screen, self.water[1:], WATER2_Y, round(-sway) - 30)
+        self.water_strips[1].draw(screen, WATER2_Y, round(-sway) - 30)
         for x in range(0, WIDTH, self.wood.get_width()):
             screen.blit(self.wood, (x, COUNTER_Y))
         pygame.draw.line(screen, INK, (0, COUNTER_Y), (WIDTH, COUNTER_Y), 3)
@@ -270,17 +339,6 @@ class Midway(Game):
             half = sprite.get_height() // 2
             screen.blit(stick, stick.get_rect(midtop=(x, y + half - 6)))
             screen.blit(sprite, sprite.get_rect(center=(x, y)))
-
-    @staticmethod
-    def _draw_strip(
-        screen: pygame.Surface, tiles: list[pygame.Surface], y: int, offset: int
-    ) -> None:
-        width = tiles[0].get_width()
-        x, n = offset % width - width, 0
-        while x < WIDTH:
-            screen.blit(tiles[n % len(tiles)], (x, y))
-            x += width
-            n += 1
 
     def _draw_curtains(self, screen: pygame.Surface) -> None:
         left, right = self.curtains
@@ -351,7 +409,7 @@ class Midway(Game):
         for n in range(CLIP):
             screen.blit(self.bullet if n < loaded else self.bullet_empty, (x0 + n * step, 334))
         if gun.ammo == 0 and not gun.reloading:
-            self._label(screen, "K reload", (x0 - 8, 336), size=16, color=PAPER, ink=INK,
+            self._label(screen, "Reload!", (x0 - 8, 336), size=16, color=PAPER, ink=INK,
                         anchor="topright")  # fmt: skip
 
     def _number(
@@ -384,7 +442,7 @@ class Midway(Game):
                     (WIDTH // 2, 145), size=32)  # fmt: skip
         self._label(screen, f"Total {world.total}", (WIDTH // 2, 185), size=24)
         if since > RESULT_DELAY:
-            self._label(screen, "J next round", (WIDTH // 2, 225), size=24, color=GOLD)
+            self._hints(screen, 236)
 
     def _draw_over(self, screen: pygame.Surface, since: float) -> None:
         world = self.world
@@ -395,12 +453,15 @@ class Midway(Game):
         self._label(screen, f"Total {world.total}", (WIDTH // 2, 168), size=32)
         self._label(screen, title, (WIDTH // 2, 208), size=24, color=GOLD)
         if since > RESULT_DELAY:
-            self._label(screen, "J to the menu", (WIDTH // 2, 246), size=24)
+            self._hints(screen, 252)
+
+    def _hints(self, screen: pygame.Surface, y: int) -> None:
+        draw_hints(screen, self.pad(), (WIDTH // 2, y), font=self.font, color=PAPER, outline=INK)
 
     def _draw_menu(self, screen: pygame.Surface) -> None:
         cx = WIDTH // 2
         screen.blit(self.menu_panel, self.menu_panel.get_rect(midtop=(cx, 52)))
-        self._label(screen, "MIDWAY", (cx, 64), size=64, color=GOLD)
+        self._label(screen, self.title, (cx, 66), size=48, color=GOLD)
         for row, (name, value) in enumerate(self.choice.items()):
             selected = row == self.row
             label = f"{name}  < {value} >" if selected else f"{name}  {value}"
@@ -411,8 +472,7 @@ class Midway(Game):
         self._label(screen, "Aim into the wind. Same colour in a row multiplies.", (cx, 252),
                     size=16)  # fmt: skip
         self._label(screen, "Never shoot white!", (cx, 274), size=16, color=GOLD)
-        self._label(screen, "J start / fire   K reload   W A S D aim / settings", (cx, 336),
-                    size=16)  # fmt: skip
+        self._hints(screen, 344)
 
     def _label(
         self,

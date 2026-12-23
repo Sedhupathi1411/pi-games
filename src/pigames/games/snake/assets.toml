@@ -1,0 +1,41 @@
+# Built by `make assets`. Format: src/pigames/engine/assets.py. The rest is drawn in code.
+
+[[build]]
+source = "pixelify-sans/PixelifySans.ttf" # crisp at 16 / 24 / 32 / 48
+
+[[sound]]
+name = "start"
+wave = "square"
+notes = [523, 784]
+seconds = 0.14
+volume = 0.35
+
+[[sound]]
+name = "eat"
+wave = "square"
+notes = [620, 930]
+slide = true
+seconds = 0.1
+volume = 0.35
+
+[[sound]]
+name = "gold"
+wave = "square"
+notes = [988, 1319, 1760]
+seconds = 0.28
+volume = 0.4
+
+[[sound]]
+name = "crash"
+wave = "noise"
+notes = [2500, 200]
+slide = true
+seconds = 0.45
+volume = 0.8
+
+[[sound]]
+name = "record"
+wave = "square"
+notes = [523, 659, 784, 1047]
+seconds = 0.6
+volume = 0.4

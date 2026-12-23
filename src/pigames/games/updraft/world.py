@@ -90,6 +90,7 @@ class World:
     alive: bool = True
     gates: list[Gate] = field(default_factory=list)
     until_next_gate: float = WIDTH * 0.6  # a calm start
+    events: list[str] = field(default_factory=list)  # gate, star, gold, crash: in the last step
 
     @property
     def speed(self) -> float:
@@ -101,6 +102,7 @@ class World:
 
     def step(self, dt: float, *, flap: bool, glide: bool) -> None:
         """Advance by `dt` seconds. `flap`: button just pressed. `glide`: button held."""
+        self.events.clear()
         if not self.alive:
             return
         self.time += dt
@@ -138,10 +140,14 @@ class World:
             star = gate.star
             if star and math.dist(plane, (gate.tip_x, star.y)) <= PLANE_RADIUS + STAR_RADIUS:
                 self.score += star.value
+                self.events.append("gold" if star.kind == "Gold" else "star")
                 gate.star = None
             if not gate.passed and gate.x + ROCK_WIDTH < PLANE_X - PLANE_RADIUS:
                 gate.passed = True
                 self.score += 1
+                self.events.append("gate")
+        if not self.alive:
+            self.events.append("crash")
 
     def _new_gate(self, x: float) -> Gate:
         kind = self.rng.choices(["both", "bottom", "top"], weights=[2, 1, 1])[0]

@@ -1,5 +1,5 @@
 # Lets Pi TV (https://github.com/Sedhupathi1411/rpi-setup) install and start these games, with
-# a phone as the controller. `layout` is the controller the phone shows (stick or dpad) and `buttons` names its
+# a phone as the controller. `layout` is the controller the phone shows (stick, flick or dpad) and `buttons` names its
 # round buttons when the game opens; it can change them later (engine/pad.py). In a game they arrive as letters: a = j, b = k, x = u, y = i, pad = w a s d.
 controls = 1
 name = "Pi Games"
@@ -16,25 +16,25 @@ buttons = { a = "Jump" }
 
 [games.broadside]
 title = "Pirate Battle"
-layout = "dpad"
+layout = "stick"
 buttons = { a = "Fire" }
 
 [games.midway]
 title = "Shooting Gallery"
-layout = "dpad"
+layout = "stick"
 buttons = { a = "Fire", b = "Reload" }
 
 [games.slingshot]
 title = "Space Slingshot"
-layout = "dpad"
+layout = "stick"
 buttons = { a = "Launch" }
 
 [games.updraft]
 title = "Little Plane"
-layout = "dpad"
+layout = "stick"
 buttons = { a = "Fly" }
 
 [games.snake]
 title = "Snake"
-layout = "dpad"
+layout = "flick"
 buttons = { a = "Restart" }

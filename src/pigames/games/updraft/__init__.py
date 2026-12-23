@@ -11,6 +11,7 @@ import pygame
 from pigames.config import HEIGHT, WIDTH
 from pigames.engine import Game, text
 from pigames.engine.assets import Assets
+from pigames.engine.pad import Pad, draw_hints
 from pigames.games.updraft.world import (
     PLANE_X,
     ROCK_HEIGHT,
@@ -37,13 +38,21 @@ PROPELLER_FPS = 15
 PARALLAX = 0.25  # background scrolls slower than the rocks
 RETRY_DELAY = 0.7  # seconds before a crash screen accepts input, so a panic tap doesn't skip it
 
+READY = Pad(left_right="Change", up_down="Setting", a="Fly")
+FLYING = Pad(a="Fly")  # the only control: the whole phone is the button
+CRASHED = Pad(a="Fly again", b="Change plane")
+POPUP_TIME = 0.7
+SHAKE_TIME = 0.3
+
 INK = (25, 40, 70)
 PAPER = (250, 250, 250)
 
 
 class Updraft(Game):
     title = "Little Plane"
-    controls = {"fly": "j", "up": "w", "down": "s", "left": "a", "right": "d"}
+    controls = {"fly": "j", "up": "w", "down": "s", "left": "a", "right": "d",
+                "back": "k"}  # fmt: skip
+    buzzes = {"star": (20,), "gold": (20, 40, 30), "crash": (180,), "record": (40, 60, 40, 60, 80)}
 
     def setup(self) -> None:
         self.font = assets.path("PixelifySans.ttf")
@@ -60,12 +69,17 @@ class Updraft(Game):
         self._load_skin()
         self._reset()
 
+    def pad(self) -> Pad:
+        return {"ready": READY, "flying": FLYING}.get(self.state, CRASHED)
+
     def _reset(self) -> None:
         self.world = World(rng=random.Random())
         self.state = "ready"  # ready -> flying -> crashed -> ready
         self.clock = 0.0
         self.crashed_at = 0.0
         self.puffs: list[list[float]] = []  # [x, y, age]
+        self.popups: list[tuple[str, float, float]] = []  # text, y, since when
+        self.record = False
 
     def _load_skin(self) -> None:
         """(Re)load the sprites that depend on settings: only happens on the ready screen."""
@@ -87,13 +101,19 @@ class Updraft(Game):
             self._update_ready()
         elif self.state == "flying":
             self._update_flying(dt)
-        elif self.clock - self.crashed_at > RETRY_DELAY and self.input.pressed("fly"):
-            self._reset()
+        elif self.clock - self.crashed_at > RETRY_DELAY:
+            if self.input.pressed("fly"):
+                self._reset()
+                self._take_off()
+            elif self.input.pressed("back"):
+                self.effect("select")
+                self._reset()
         self._update_puffs(dt)
 
     def _update_ready(self) -> None:
         if self.input.pressed("up") or self.input.pressed("down"):
             self.row = (self.row + (1 if self.input.pressed("down") else -1)) % len(SETTINGS)
+            self.effect("select")
         step = self.input.pressed("right") - self.input.pressed("left")
         if step:
             name = list(SETTINGS)[self.row]
@@ -101,21 +121,36 @@ class Updraft(Game):
             self.choice[name] = options[(options.index(self.choice[name]) + step) % len(options)]
             self.storage.set(name, self.choice[name])
             self._load_skin()
+            self.effect("select")
         if self.input.pressed("fly"):
-            self.state = "flying"
-            self._flap()
+            self._take_off()
+
+    def _take_off(self) -> None:
+        self.state = "flying"
+        self.world.step(0, flap=True, glide=True)
+        self._flap()
 
     def _update_flying(self, dt: float) -> None:
         flap = self.input.pressed("fly")
         if flap:
             self._flap()
+        before = self.world.score
         self.world.step(dt, flap=flap, glide=self.input.held("fly"))
+        for event in self.world.events:
+            self.effect(event)
+        if (won := self.world.score - before) > 1 or "star" in self.world.events:
+            self.popups.append((f"+{won}", self.world.y - 34, self.clock))
+        if self.popups and self.clock - self.popups[0][2] > POPUP_TIME:
+            self.popups.pop(0)
         if not self.world.alive:
             self.state, self.crashed_at = "crashed", self.clock
             if self.world.score > self.best:
                 self.storage.set("best", self.world.score)
+                self.record = True
+                self.effect("record")
 
     def _flap(self) -> None:
+        self.effect("flap")
         if len(self.puffs) < 12:
             self.puffs.append([PLANE_X - 22, self.world.y + 4, 0.0])
 
@@ -133,11 +168,16 @@ class Updraft(Game):
     # --- drawing ------------------------------------------------------------
 
     def draw(self, screen: pygame.Surface) -> None:
-        self._draw_scrolling(screen, self.background, PARALLAX, y=HEIGHT - 384 + 10)
+        shake = SHAKE_TIME - (self.clock - self.crashed_at) if self.state == "crashed" else 0
+        jolt = round(20 * shake * math.sin(self.clock * 70)) if shake > 0 else 0
+        self._draw_scrolling(screen, self.background, PARALLAX, y=HEIGHT - 384 + 10 + jolt)
         self._draw_rocks_and_stars(screen)
         self._draw_scrolling(screen, self.ground, 1.0, y=HEIGHT - self.ground.get_height())
         self._draw_puffs(screen)
         self._draw_plane(screen)
+        for message, y, since in self.popups:
+            rise = round((self.clock - since) * 40)
+            self._label(screen, message, (PLANE_X + 24, round(y) - rise), size=24)
         if self.state == "ready":
             self._draw_ready(screen)
         elif self.state == "flying":
@@ -194,7 +234,8 @@ class Updraft(Game):
             label = f"{name}  < {value} >" if selected else f"{name}  {value}"
             self._label(screen, label, (center + 60, 150 + row * 32), size=24, faded=not selected)
         self._label(screen, f"Best {self.best}", (center + 60, 230), size=16)
-        self._label(screen, "J fly / hold to glide    W S A D settings", (center, 318), size=16)
+        self._label(screen, "Tap to climb, hold to glide", (center, 274), size=24)
+        draw_hints(screen, READY, (center, 322), font=self.font, color=INK, outline=PAPER)
 
     def _draw_crashed(self, screen: pygame.Surface) -> None:
         center = WIDTH // 2
@@ -204,9 +245,10 @@ class Updraft(Game):
         if medal:
             screen.blit(self.medals[medal], self.medals[medal].get_rect(center=(center - 90, 150)))
         self._label(screen, f"Score {score}", (center + 20, 120), size=32)
-        self._label(screen, f"Best {self.best}", (center + 20, 160), size=24)
+        best = "New best!" if self.record else f"Best {self.best}"
+        self._label(screen, best, (center + 20, 160), size=24)
         if self.clock - self.crashed_at > RETRY_DELAY:
-            self._label(screen, "J to fly again", (center, 230), size=24)
+            draw_hints(screen, CRASHED, (center, 240), font=self.font, color=INK, outline=PAPER)
 
     def _label(
         self,

@@ -98,3 +98,89 @@ filter = "smooth"
 [[build]]
 source = "lilita-one/LilitaOne-Regular.ttf"
 name = "LilitaOne"
+
+[[sound]]
+name = "select"
+wave = "square"
+notes = [660]
+seconds = 0.05
+volume = 0.3
+
+[[sound]]
+name = "start"
+wave = "square"
+notes = [523, 659, 784]
+seconds = 0.24
+volume = 0.4
+
+[[sound]]
+name = "go"
+wave = "square"
+notes = [784, 1175]
+seconds = 0.3
+volume = 0.4
+
+[[sound]]
+name = "shot"
+wave = "noise"
+notes = [7000, 700]
+slide = true
+seconds = 0.12
+volume = 0.55
+
+[[sound]]
+name = "hit"
+wave = "triangle"
+notes = [1320]
+seconds = 0.14
+volume = 0.8
+
+[[sound]]
+name = "bullseye"
+wave = "triangle"
+notes = [1320, 1760, 2093]
+seconds = 0.28
+volume = 0.8
+
+[[sound]]
+name = "white"
+wave = "square"
+notes = [180, 120]
+seconds = 0.35
+volume = 0.5
+
+[[sound]]
+name = "reload"
+wave = "noise"
+notes = [2500, 4500, 3000]
+seconds = 0.3
+volume = 0.4
+
+[[sound]]
+name = "gust"
+wave = "noise"
+notes = [400, 1600, 500]
+slide = true
+seconds = 0.8
+volume = 0.4
+
+[[sound]]
+name = "tick"
+wave = "square"
+notes = [1000]
+seconds = 0.04
+volume = 0.3
+
+[[sound]]
+name = "failed"
+wave = "triangle"
+notes = [392, 330, 262, 196]
+seconds = 0.9
+volume = 0.8
+
+[[sound]]
+name = "cleared"
+wave = "square"
+notes = [523, 659, 784, 1047, 784, 1047]
+seconds = 0.9
+volume = 0.4

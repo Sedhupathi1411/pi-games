@@ -52,3 +52,93 @@ filter = "smooth"
 [[build]]
 source = "lilita-one/LilitaOne-Regular.ttf" # chunky like Kenney's art; drawn antialiased
 name = "LilitaOne"
+
+[[sound]]
+name = "select"
+wave = "square"
+notes = [660]
+seconds = 0.05
+volume = 0.3
+
+[[sound]]
+name = "start"
+wave = "square"
+notes = [523, 659, 784]
+seconds = 0.24
+volume = 0.4
+
+[[sound]]
+name = "fire"
+wave = "noise"
+notes = [2600, 250]
+slide = true
+seconds = 0.35
+volume = 0.8
+
+[[sound]]
+name = "distant"
+wave = "noise"
+notes = [1200, 200]
+slide = true
+seconds = 0.25
+volume = 0.3
+
+[[sound]]
+name = "loaded"
+wave = "triangle"
+notes = [520, 780]
+seconds = 0.09
+volume = 0.5
+
+[[sound]]
+name = "hit"
+wave = "noise"
+notes = [5000, 1500]
+slide = true
+seconds = 0.14
+volume = 0.6
+
+[[sound]]
+name = "hurt"
+wave = "square"
+notes = [320, 90]
+slide = true
+seconds = 0.28
+volume = 0.5
+
+[[sound]]
+name = "sunk"
+wave = "noise"
+notes = [3000, 120]
+slide = true
+seconds = 0.8
+volume = 0.8
+
+[[sound]]
+name = "ground"
+wave = "noise"
+notes = [900, 300]
+slide = true
+seconds = 0.25
+volume = 0.7
+
+[[sound]]
+name = "crew"
+wave = "triangle"
+notes = [523, 784, 1047]
+seconds = 0.32
+volume = 0.7
+
+[[sound]]
+name = "failed"
+wave = "triangle"
+notes = [392, 330, 262, 196]
+seconds = 0.9
+volume = 0.8
+
+[[sound]]
+name = "cleared"
+wave = "square"
+notes = [523, 659, 784, 1047, 784, 1047]
+seconds = 0.9
+volume = 0.4

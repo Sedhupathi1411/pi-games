@@ -3,6 +3,7 @@
 Pi TV starts a game with PITV_SOCKET set to a Unix socket. Each line it sends is JSON:
 
     {"button": "a", "down": true}    up, down, left, right, a, b, x or y
+    {"aim": [3.5, -1]}               a thumb was dragged this far: right, down
     {"pause": true}                  the phone shows its pause menu
     {"speaker": true}                a speaker is connected to the Pi: play sounds there
     {"game": "snake"}                open this game, or null to close the current one
@@ -38,6 +39,7 @@ KEYS = {
     "y": pygame.K_i,
 }
 
+AIM = pygame.event.custom_type()  # with .x, .y: phone pixels, right and down
 CHOOSE = pygame.event.custom_type()  # with .game: str | None
 
 
@@ -72,6 +74,9 @@ class Remote:
                 elif "game" in message:
                     self.paused = False
                     events.append(pygame.event.Event(CHOOSE, game=message["game"]))
+                elif "aim" in message:
+                    x, y = message["aim"]
+                    events.append(pygame.event.Event(AIM, x=float(x), y=float(y)))
                 elif message.get("button") in KEYS:
                     kind = pygame.KEYDOWN if message["down"] else pygame.KEYUP
                     events.append(pygame.event.Event(kind, key=KEYS[message["button"]]))

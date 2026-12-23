@@ -8,7 +8,7 @@ from pigames.games.slingshot.world import Hazard, Level, Station
 LEVELS = (
     Level(
         name="First hop",
-        about="J lets go. Fly on to the gold station",
+        about="Tap to let go. Fly on to the gold station",
         stations=(Station(110, 195, "large"), Station(320, 195), Station(530, 195, exit=True)),
         crystals=((215, 155), (425, 161), (320, 112)),
     ),

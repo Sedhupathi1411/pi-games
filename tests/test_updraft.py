@@ -110,3 +110,14 @@ def test_rock_geometry_matches_the_built_sprites() -> None:
             ROCK_WIDTH,
             ROCK_HEIGHT,
         )
+
+
+def test_events_tell_what_happened() -> None:
+    world = calm_world()
+    seen: set[str] = set()
+    while world.alive:
+        world.step(DT, flap=False, glide=False)
+        seen.update(world.events)
+    assert seen == {"crash"}
+    world.step(DT, flap=False, glide=False)
+    assert not world.events

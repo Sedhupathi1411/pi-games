@@ -16,9 +16,13 @@ import pygame
 from pigames.config import HEIGHT, WIDTH
 from pigames.engine import Game, text
 from pigames.engine.assets import Assets
+from pigames.engine.pad import Pad, draw_hints
 from pigames.engine.progress import Progress
 from pigames.engine.tilemap import TileMap
 from pigames.games.broadside.world import (
+    BALL_SPEED,
+    FIRE_ARC,
+    FIRE_RANGE,
     PALM,
     ROCK,
     SINK_TIME,
@@ -31,6 +35,8 @@ from pigames.games.broadside.world import (
     Ship,
     Status,
     World,
+    off_beam,
+    turn_toward,
 )
 
 assets = Assets(__file__)
@@ -53,6 +59,14 @@ SHALLOW_SET = ((9, 10, 11), (25, 26, 27), (41, 42, 43))  # translucent rim aroun
 PALMS, ROCKS = (69, 70, 71), (48, 49, 50, 64, 65, 66)
 TOWER, TOWER_RUIN = 12, 13
 
+CHOOSE = Pad(left_right="Level", a="Play")
+PLAY = Pad(left_right="Sail", up_down="Sail", a="Fire")
+NEXT = Pad(a="Next level", b="Levels")
+RETRY = Pad(a="Try again", b="Levels")
+DONE = Pad(a="Levels")
+SHARP_TURN = 0.9  # radians: beyond this the ship doesn't go at full speed, to turn tighter
+BATTLE = 230  # nor with an enemy this close: aiming is hard at full speed
+
 SEA = (171, 227, 245)  # the pack's water tile
 SEA_MARK = (200, 239, 251)
 FOAM = (250, 254, 255)
@@ -73,6 +87,10 @@ class Effect:
     age: float = 0.0
 
 
+# (event, the player's ship) -> sound, where it isn't the event's own name
+HEARD = {("fire", False): "distant", ("hit", True): "hurt", ("sink", False): "sunk",
+         ("sink", True): "sunk", ("boom", False): "sunk"}  # fmt: skip
+SOUNDS = {"fire", "distant", "hit", "hurt", "sunk", "crew", "ground"}
 EFFECT_LIFE = {"fire": 0.3, "hit": 0.3, "splash": 0.45, "thud": 0.35, "sink": 0.6,
                "boom": 0.5, "crew": 0.9, "ground": 0.4}  # fmt: skip
 MAX_EFFECTS = 60
@@ -123,7 +141,17 @@ def island_tile(island: Island, col: int, row: int) -> int:
 
 class Broadside(Game):
     title = "Pirate Battle"
-    controls = {"left": "a", "right": "d", "up": "w", "down": "s", "fire": "j"}
+    controls = {"left": "a", "right": "d", "up": "w", "down": "s", "fire": "j",
+                "back": "k"}  # fmt: skip
+    buzzes = {
+        "hit": (25,),
+        "hurt": (110,),
+        "ground": (70,),
+        "sunk": (60, 40, 90),
+        "crew": (25, 40, 25),
+        "failed": (180, 80, 250),
+        "cleared": (40, 60, 40, 60, 80),
+    }
 
     def setup(self) -> None:
         self.font = assets.path("LilitaOne.ttf")
@@ -157,6 +185,15 @@ class Broadside(Game):
         self.wakes: dict[int, deque[tuple[float, float]]] = {}
         self.wake_timer = 0.0
 
+    def pad(self) -> Pad:
+        if self.state == "select":
+            return CHOOSE
+        if self.state == "playing":
+            return PLAY
+        if self.state == "failed":
+            return RETRY
+        return DONE if self.selected == len(self.levels) - 1 else NEXT
+
     # --- screens & input ----------------------------------------------------
 
     def update(self, dt: float) -> None:
@@ -176,36 +213,68 @@ class Broadside(Game):
                         if self.state == "cleared":
                             self.selected += 1
                         self._start(self.selected)
-                elif self.input.pressed("down"):
+                elif self.input.pressed("back"):
                     self.state = "select"
 
     def _update_select(self) -> None:
         step = self.input.pressed("right") - self.input.pressed("left")
+        before = self.selected
         self.selected = max(0, min(self.progress.unlocked - 1, self.selected + step))
+        if self.selected != before:
+            self.effect("select")
         if self.input.pressed("fire"):
+            self.effect("start")
             self._start(self.selected)
 
     def _update_playing(self, dt: float) -> None:
-        held, pressed = self.input.held, self.input.pressed
-        intent = Intent(
-            turn=held("right") - held("left"),
-            sail=pressed("up") - pressed("down"),
-            fire=pressed("fire"),
-        )
-        self._update_world(dt, intent)
+        reloading = self.world.player.reload > 0
+        self._update_world(dt, self._orders())
         w = self.world
+        if reloading and w.player.reload <= 0 and w.player.afloat:
+            self.effect("loaded")
         if w.status is Status.CLEARED:
             self.records = self.progress.finish(
                 self.selected, time=round(w.time, 1), hull=w.player.hull
             )
             self.state, self.ended_at = "cleared", self.clock
+            self.effect("cleared")
         elif w.status is Status.FAILED:
             self.state, self.ended_at = "failed", self.clock
+            self.effect("failed")
+
+    def _orders(self) -> Intent:
+        """The ship sails where the stick points. Let go, and it slows down."""
+        held, player = self.input.held, self.world.player
+        dx, dy = held("right") - held("left"), held("down") - held("up")
+        fire = self.input.pressed("fire")
+        if not (dx or dy):
+            return Intent(sail=-player.sail, fire=fire)
+        course = math.atan2(dy, dx)
+        straight = abs(turn_toward(player.heading, course)) < SHARP_TURN
+        targets: list[Ship | Fort] = [ship for ship in self.world.enemies if ship.afloat]
+        targets += [fort for fort in self.world.forts if fort.standing]
+        near = any(math.hypot(t.x - player.x, t.y - player.y) < BATTLE for t in targets)
+        sail = 2 if straight and not near else 1
+        return Intent(toward=course, sail=sail - player.sail, fire=fire)
+
+    def _sounds(self) -> None:
+        """One of each kind at most: the balls of a volley land together."""
+        names = set()
+        for event in self.world.events:
+            x, y = event.x - self.cam_x, event.y - self.cam_y
+            if not (-80 < x < WIDTH + 80 and -80 < y < HEIGHT + 80):
+                continue  # too far away to hear
+            if event.kind == "ground" and not event.mine:
+                continue
+            names.add(HEARD.get((event.kind, event.mine), event.kind))
+        for name in sorted(names & SOUNDS):
+            self.effect(name)
 
     def _update_world(self, dt: float, intent: Intent) -> None:
         self.world.step(dt, intent)
         for event in self.world.events:
             self._add_effect(event)
+        self._sounds()
         for effect in self.effects:
             effect.age += dt
         if any(e.age > EFFECT_LIFE[e.kind] for e in self.effects):
@@ -310,6 +379,7 @@ class Broadside(Game):
                 radius = 1 + i * 3 // WAKE_LENGTH
                 pygame.draw.circle(screen, FOAM, (round(x) - cx, round(y) - cy), radius)
         ships = sorted((w.player, *w.enemies), key=lambda s: s.afloat)  # wrecks underneath
+        self._draw_aim(screen, cx, cy)
         for ship in ships:
             self._draw_ship(screen, ship, cx, cy)
         for fort in w.forts:
@@ -318,6 +388,26 @@ class Broadside(Game):
             screen.blit(self.ball, (round(ball.x) - cx - 3, round(ball.y) - cy - 3))
         for effect in self.effects:
             self._draw_effect(screen, effect, cx, cy)
+
+    def _draw_aim(self, screen: pygame.Surface, cx: int, cy: int) -> None:
+        """Loaded guns: dots where the balls would fly, gold when an enemy is in the way."""
+        w, p = self.world, self.world.player
+        if not p.afloat or p.reload > 0 or self.state != "playing":
+            return
+        good = any(
+            ship.afloat
+            and math.hypot(ship.x - p.x, ship.y - p.y) < FIRE_RANGE
+            and off_beam(p, ship) < FIRE_ARC
+            for ship in w.enemies
+        )
+        ahead_x, ahead_y = math.cos(p.heading), math.sin(p.heading)
+        for side in (-1, 1):
+            vx = -ahead_y * side * BALL_SPEED + ahead_x * p.speed
+            vy = ahead_x * side * BALL_SPEED + ahead_y * p.speed
+            for i in range(2, 8):
+                t = i * 0.085
+                dot = (round(p.x + vx * t) - cx, round(p.y + vy * t) - cy)
+                pygame.draw.circle(screen, RELOAD if good else FOAM, dot, 3 if good else 2)
 
     def _draw_ship(self, screen: pygame.Surface, ship: Ship, cx: int, cy: int) -> None:
         if ship.kind == "dinghy":
@@ -409,8 +499,6 @@ class Broadside(Game):
         pygame.draw.rect(screen, EMPTY, bar, border_radius=3)
         pygame.draw.rect(screen, RELOAD if ready < 1 else INK,
                          (bar.x, bar.y, round(bar.w * ready), bar.h), border_radius=3)  # fmt: skip
-        sails = "Sail " + "I" * (p.sail + 1)
-        self._label(screen, sails, (8, 36), 16, anchor="topleft")
         self._label(screen, f"Enemies {w.enemies_left}", (WIDTH // 2, 6), 24)
         self._label(screen, _clock(w.time), (WIDTH - 10, 6), 24, anchor="topright")
 
@@ -441,9 +529,12 @@ class Broadside(Game):
         info = self.levels[self.selected]
         self._label(screen, info.name, (WIDTH // 2, 230), 32)
         self._label(screen, info.about, (WIDTH // 2, 270), 16)
-        self._label(screen, "A D level    J play    hold Q menu", (WIDTH // 2, 300), 16)
-        self._label(screen, "Sail: A D turn  W S sails  J fire both sides", (WIDTH // 2, 326), 16,
-                    color=DIM)  # fmt: skip
+        self._label(screen, "Point the stick where you want to sail. Let go to slow down.",
+                    (WIDTH // 2, 294), 16)  # fmt: skip
+        self._hints(screen, (WIDTH // 2, 336))
+
+    def _hints(self, screen: pygame.Surface, center: tuple[int, int]) -> None:
+        draw_hints(screen, self.pad(), center, font=self.font, color=INK, outline=PAPER)
 
     def _panel(self, screen: pygame.Surface, w: int, h: int) -> pygame.Rect:
         panel = pygame.Rect(0, 0, w, h)
@@ -463,15 +554,13 @@ class Broadside(Game):
             record = "  best!" if name in self.records else ""
             self._label(screen, line + record, (cx, panel.y + 60 + i * 30), 24)
         if self.clock - self.ended_at > INPUT_DELAY:
-            last = self.selected == len(self.levels) - 1
-            hint = "J levels" if last else "J next level    S levels"
-            self._label(screen, hint, (cx, panel.bottom - 30), 16)
+            self._hints(screen, (cx, panel.bottom - 22))
 
     def _draw_failed(self, screen: pygame.Surface) -> None:
         panel = self._panel(screen, 300, 120)
         self._label(screen, "Sunk!", (panel.centerx, panel.y + 14), 32)
         if self.clock - self.ended_at > INPUT_DELAY:
-            self._label(screen, "J retry    S levels", (panel.centerx, panel.bottom - 34), 16)
+            self._hints(screen, (panel.centerx, panel.bottom - 26))
 
     def _label(
         self,

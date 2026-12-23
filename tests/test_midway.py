@@ -10,6 +10,7 @@ from pigames.games.midway.world import (
     AIM_TOP,
     CLIP,
     CURTAIN_X,
+    DRAG,
     DUCK,
     GUST_WARNING,
     LANES,
@@ -348,3 +349,12 @@ def play_round(number: int, seed: int, duration: float = 45.0) -> int:
 def test_a_middling_player_clears_the_early_rounds(number: int) -> None:
     scores = [play_round(number, seed) for seed in range(4)]
     assert statistics.mean(scores) >= 1.15 * goal(number, 45), scores
+
+
+def test_dragging_moves_the_sights_and_stops_at_the_curtain() -> None:
+    world = empty_world()
+    x, y = world.crosshair.x, world.crosshair.y
+    world.step(DT, dragged=(10, -5))
+    assert (world.crosshair.x, world.crosshair.y) == (x + 10 * DRAG, y - 5 * DRAG)
+    world.step(DT, dragged=(5000, 0))
+    assert world.crosshair.x == WIDTH - CURTAIN_X

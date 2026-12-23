@@ -39,3 +39,69 @@ filter = "smooth"
 
 [[build]]
 source = "pixelify-sans/PixelifySans.ttf" # crisp at 16 / 24 / 32 / 48
+
+[[sound]]
+name = "select"
+wave = "square"
+notes = [660]
+seconds = 0.05
+volume = 0.3
+
+[[sound]]
+name = "start"
+wave = "square"
+notes = [523, 659, 784]
+seconds = 0.24
+volume = 0.4
+
+[[sound]]
+name = "launch"
+wave = "noise"
+notes = [900, 5000]
+slide = true
+seconds = 0.3
+volume = 0.5
+
+[[sound]]
+name = "caught"
+wave = "triangle"
+notes = [392, 587]
+seconds = 0.16
+volume = 0.7
+
+[[sound]]
+name = "crystal"
+wave = "triangle"
+notes = [1175, 1568, 2093]
+seconds = 0.22
+volume = 0.6
+
+[[sound]]
+name = "crash"
+wave = "noise"
+notes = [4000, 250]
+slide = true
+seconds = 0.6
+volume = 0.8
+
+[[sound]]
+name = "lost"
+wave = "triangle"
+notes = [600, 90]
+slide = true
+seconds = 0.7
+volume = 0.7
+
+[[sound]]
+name = "failed"
+wave = "triangle"
+notes = [392, 330, 262, 196]
+seconds = 0.9
+volume = 0.8
+
+[[sound]]
+name = "cleared"
+wave = "square"
+notes = [523, 659, 784, 1047, 784, 1047]
+seconds = 0.9
+volume = 0.4

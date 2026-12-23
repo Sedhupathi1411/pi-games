@@ -33,6 +33,8 @@ SAND, GRASS, PALM, FORT, ROCK = "#", "%", "t", "F", "o"
 LAND = SAND + GRASS + PALM + FORT
 ROCK_INSET = 7  # rock art fills only the middle of its tile
 
+STEADY = 0.04  # radians off course that nobody corrects
+
 BALL_SPEED = 230
 BALL_LIFE = 0.75  # ~170px of range
 BALL_RADIUS = 3
@@ -100,6 +102,7 @@ class Intent:
     """What the player asks for this frame (from the controls)."""
 
     turn: int = 0  # -1 anticlockwise (left), +1 clockwise (right)
+    toward: float | None = None  # or a heading to turn to, by the shortest way
     sail: int = 0  # +1 more sail, -1 less (pressed this frame)
     fire: bool = False  # pressed this frame
 
@@ -185,6 +188,7 @@ class Event:
     kind: str
     x: float
     y: float
+    mine: bool = False  # the player's ship fired, was hit, or sank
 
 
 @dataclass(frozen=True)
@@ -320,6 +324,9 @@ class World:
                 self.fire_buffer = 0.0
                 self._fire(player)
             turn = intent.turn if self.ending is None else 0
+            if intent.toward is not None and self.ending is None:
+                error = turn_toward(player.heading, intent.toward)
+                turn = 0 if abs(error) < STEADY else 1 if error > 0 else -1
             self._sail(player, dt, turn, player.spec.speeds[player.sail])
         for ship in self.enemies:
             if ship.afloat:
@@ -367,7 +374,7 @@ class World:
         if ship.speed > GROUND_SPEED and not ship.ground_cooldown:
             ship.ground_cooldown = GROUND_COOLDOWN
             bow = list(ship.circles())[-1]
-            self.events.append(Event("ground", *bow))
+            self.events.append(Event("ground", *bow, ship is self.player))
             self._damage(ship, 1)
         ship.speed = -GROUND_BOUNCE
 
@@ -454,7 +461,14 @@ class World:
                 vx = sx * BALL_SPEED + fx * ship.speed
                 vy = sy * BALL_SPEED + fy * ship.speed
                 self.balls.append(Ball(x, y, vx, vy, BALL_LIFE, ship is self.player))
-            self.events.append(Event("fire", ship.x + sx * spec.radius, ship.y + sy * spec.radius))
+            self.events.append(
+                Event(
+                    "fire",
+                    ship.x + sx * spec.radius,
+                    ship.y + sy * spec.radius,
+                    ship is self.player,
+                )
+            )
 
     def _move_balls(self, dt: float) -> None:
         kept = []
@@ -480,7 +494,7 @@ class World:
                 continue
             reach = (ship.spec.radius + BALL_RADIUS) ** 2
             if any((cx - ball.x) ** 2 + (cy - ball.y) ** 2 < reach for cx, cy in ship.circles()):
-                self.events.append(Event("hit", ball.x, ball.y))
+                self.events.append(Event("hit", ball.x, ball.y, ship is self.player))
                 ship.awake = True
                 self._damage(ship, 1)
                 return True
@@ -501,7 +515,7 @@ class World:
         ship.hull = max(0, ship.hull - amount)
         if ship.afloat:
             return
-        self.events.append(Event("sink", ship.x, ship.y))
+        self.events.append(Event("sink", ship.x, ship.y, ship is self.player))
         if ship.kind in CREWED:
             self.crew.append(Crew(ship.x, ship.y))
 

@@ -24,7 +24,7 @@ See README.md for the workflow.
   It subclasses `Game` and exports `GAME = Cls`. Nothing else registers a game.
 - Input goes only through named triggers bound to letters a-z (`controls = {...}`).
   Never read raw keys or GPIO in a game. `q` is reserved (hold = back to menu).
-- Keep game rules in a pygame-free class (see `snake.Board`) and unit test them.
+- Keep game rules in a pygame-free class (see `snake/world.py`) and unit test them.
 - Settings and high scores go through `self.storage` (persisted JSON), never ad-hoc files.
   Games with levels use `engine/progress.py` (unlocks + per-level bests) on top of it.
 - Reuse the shared engine blocks before writing new ones: `engine/tilemap.py` (text-grid
@@ -42,6 +42,8 @@ See README.md for the workflow.
   world report events and pass them on (see Latchkey). Vibrate for things that matter only:
   every button press already ticks.
 - Sounds are described in `assets.toml` and made by `make assets` (`engine/synth.py`).
+- `Pad(aim=...)` turns the pad into an area to drag on; read `self.input.dragged`. In `pitv.toml`,
+  layout `stick` allows diagonals and `flick` gives one direction at a time.
 - `a` (letter j) is the main action, `b` (k) goes back. The engine draws the pause screen.
 
 ### Performance

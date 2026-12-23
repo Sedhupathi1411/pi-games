@@ -23,6 +23,7 @@ class Controls:
         self._pressed: set[str] = set()
         self._released: set[str] = set()
         self._held_for: dict[str, float] = {}
+        self.dragged = (0.0, 0.0)  # how far the phone's thumb moved this frame: right, down
 
     # --- queried by games -------------------------------------------------
 
@@ -47,6 +48,7 @@ class Controls:
     def new_frame(self, dt: float) -> None:
         self._pressed.clear()
         self._released.clear()
+        self.dragged = (0.0, 0.0)
         for name in self._held_for:
             self._held_for[name] += dt
 
@@ -66,6 +68,9 @@ class Controls:
         elif event.type == pygame.KEYUP and name in self._held_for:
             self._released.add(name)
             del self._held_for[name]
+
+    def drag(self, x: float, y: float) -> None:
+        self.dragged = (self.dragged[0] + x, self.dragged[1] + y)
 
     def _check(self, name: str) -> str:
         if name not in self._names:

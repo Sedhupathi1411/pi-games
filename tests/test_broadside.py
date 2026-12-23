@@ -21,6 +21,7 @@ from pigames.games.broadside.world import (
     World,
     islands,
     off_beam,
+    turn_toward,
 )
 
 DT = 1 / 60
@@ -271,3 +272,17 @@ def test_losing_your_hull_fails_the_level() -> None:
     w._damage(w.player, 1)
     run(w, END_DELAY + 0.1)
     assert w.status is Status.FAILED
+
+
+@pytest.mark.parametrize("course", [0.0, math.pi / 2, math.pi, -math.pi / 2, -math.pi / 4])
+def test_ship_turns_to_the_course_it_is_given_and_stays_on_it(course: float) -> None:
+    w = world(OPEN_SEA)
+    for _ in range(round(2.5 / DT)):
+        w.step(DT, Intent(toward=course))
+    assert abs(turn_toward(w.player.heading, course)) < 0.1
+
+
+def test_events_say_whose_ship_it_was() -> None:
+    w = world(OPEN_SEA)
+    w.step(DT, Intent(fire=True))
+    assert {(event.kind, event.mine) for event in w.events} == {("fire", True)}

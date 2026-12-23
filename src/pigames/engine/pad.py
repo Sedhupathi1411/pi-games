@@ -21,6 +21,7 @@ class Pad:
 
     left_right: str = ""
     up_down: str = ""
+    aim: str = ""  # an area to drag on instead of the pad: `Controls.dragged`
     a: str = ""  # letter j
     b: str = ""  # letter k
     x: str = ""  # letter u
@@ -28,6 +29,8 @@ class Pad:
 
     def message(self) -> dict[str, Any]:
         directions = ["left", "right"] * bool(self.left_right) + ["up", "down"] * bool(self.up_down)
+        if self.aim:
+            directions = ["aim"]
         buttons = {name: label for name in "abxy" if (label := getattr(self, name))}
         return {"directions": directions, "buttons": buttons}
 
@@ -53,6 +56,7 @@ def draw_hints(
         for icon, label in (
             ("left_right", pad.left_right),
             ("up_down", pad.up_down),
+            ("aim", pad.aim),
             *((name, getattr(pad, name)) for name in "abxy"),
         )
         if label
@@ -76,6 +80,11 @@ def _draw_icon(screen: pygame.Surface, icon: str, pos: tuple[int, int], color: C
     elif icon == "up_down":
         pygame.draw.polygon(screen, color, [(x + 7, y), (x + 2, y + 5), (x + 12, y + 5)])
         pygame.draw.polygon(screen, color, [(x + 7, y + 14), (x + 2, y + 9), (x + 12, y + 9)])
+    elif icon == "aim":
+        pygame.draw.circle(screen, color, (x + 7, y + 7), 5, 1)
+        for dx, dy in ((0, -7), (0, 4), (-7, 0), (4, 0)):
+            end = (x + 7 + dx + 3 * (dx != 0), y + 7 + dy + 3 * (dy != 0))
+            pygame.draw.line(screen, color, (x + 7 + dx, y + 7 + dy), end)
     elif icon == "only":
         pygame.draw.circle(screen, color, (x + 7, y + 7), 6)
     else:

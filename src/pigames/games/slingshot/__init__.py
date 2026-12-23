@@ -14,6 +14,7 @@ import pygame
 from pigames.config import HEIGHT, WIDTH
 from pigames.engine import Game, text
 from pigames.engine.assets import Assets
+from pigames.engine.pad import Pad, draw_hints
 from pigames.engine.progress import Progress
 from pigames.games.slingshot.levels import LEVELS
 from pigames.games.slingshot.world import RESPAWN_DELAY, SHIPS, Hazard, Station, Status, World
@@ -24,6 +25,11 @@ SHIP_ART = ["ship_G", "ship_E", "ship_H", "ship_I", "ship_J", "ship_L"]
 SHIP_STEP = 5  # degrees between pre-rotated ship frames
 SPIN_FRAMES = 18  # pre-rotated frames for stations, rocks and drones
 INPUT_DELAY = 0.6  # seconds before an end screen accepts input: a panic press won't skip it
+
+CHOOSE = Pad(left_right="Level", up_down="Ship", a="Play")
+PLAY = Pad(a="Launch")  # the only control: the whole phone is the button
+NEXT = Pad(a="Next level", b="Levels")
+DONE = Pad(a="Levels")
 
 SPACE = (14, 16, 30)
 INK = (236, 240, 252)  # text: light fill...
@@ -63,7 +69,16 @@ def dotted_ring(radius: float, color: tuple[int, int, int]) -> pygame.Surface:
 
 class Slingshot(Game):
     title = "Space Slingshot"
-    controls = {"launch": "j", "left": "a", "right": "d", "up": "w", "down": "s"}
+    controls = {"launch": "j", "left": "a", "right": "d", "up": "w", "down": "s",
+                "back": "k"}  # fmt: skip
+    buzzes = {
+        "caught": (25,),
+        "crystal": (15,),
+        "crash": (180,),
+        "lost": (90,),
+        "failed": (180, 80, 180),
+        "cleared": (40, 60, 40, 60, 80),
+    }
 
     def setup(self) -> None:
         self.font = assets.path("PixelifySans.ttf")
@@ -129,6 +144,13 @@ class Slingshot(Game):
             surface.blit(sparkle, (rng.randrange(WIDTH), rng.randrange(HEIGHT)))
         return surface
 
+    def pad(self) -> Pad:
+        if self.state == "select":
+            return CHOOSE
+        if self.state == "playing":
+            return PLAY
+        return DONE if self.selected == len(LEVELS) - 1 else NEXT
+
     # --- screens & input ----------------------------------------------------
 
     def update(self, dt: float) -> None:
@@ -144,10 +166,11 @@ class Slingshot(Game):
                     self._start()
                 else:
                     self.state = "select"
-            elif self.input.pressed("down"):
+            elif self.input.pressed("back"):
                 self.state = "select"
 
     def _update_select(self) -> None:
+        before = self.selected, self.ship
         step = self.input.pressed("right") - self.input.pressed("left")
         self.selected = max(0, min(self.progress.unlocked - 1, self.selected + step))
         turn = self.input.pressed("down") - self.input.pressed("up")
@@ -155,7 +178,10 @@ class Slingshot(Game):
             self.ship = SHIP_ART[(SHIP_ART.index(self.ship) + turn) % len(SHIP_ART)]
             self.storage.set("ship", self.ship)
             self._build_ship()
+        if (self.selected, self.ship) != before:
+            self.effect("select")
         if self.input.pressed("launch"):
+            self.effect("start")
             self._start()
 
     def _start(self) -> None:
@@ -165,6 +191,8 @@ class Slingshot(Game):
 
     def _update_playing(self, dt: float) -> None:
         self.world.step(dt, launch=self.input.pressed("launch"))
+        for event in self.world.events:
+            self.effect(event)
         ship = self.world.ship
         if self.world.status is Status.PLAYING and ship.station is None:
             self.trail.append((ship.x, ship.y))
@@ -313,9 +341,8 @@ class Slingshot(Game):
         self._label(screen, level.name, (WIDTH // 2, 216), 24, color=GOLD)
         self._label(screen, level.about, (WIDTH // 2, 246), 16)
         ship = self.ship_frames[270 // SHIP_STEP]  # nose up
-        screen.blit(ship, ship.get_rect(center=(WIDTH // 2 - 30, 292)))
-        self._label(screen, "W S ship", (WIDTH // 2 - 6, 284), 16, color=DIM, anchor="topleft")
-        self._label(screen, "A D level    J launch    hold Q menu", (WIDTH // 2, 326), 16)
+        screen.blit(ship, ship.get_rect(center=(WIDTH // 2, 292)))
+        draw_hints(screen, CHOOSE, (WIDTH // 2, 334), font=self.font, outline=SHADOW)
 
     def _draw_cleared(self, screen: pygame.Surface) -> None:
         w = self.world
@@ -333,9 +360,7 @@ class Slingshot(Game):
             record = "  best!" if name in self.records else ""
             self._label(screen, line + record, (cx, panel.y + 58 + i * 28), 24)
         if self.clock - self.ended_at > INPUT_DELAY:
-            last = self.selected == len(LEVELS) - 1
-            hint = "J levels" if last else "J next level    S levels"
-            self._label(screen, hint, (cx, panel.bottom - 30), 16, color=DIM)
+            draw_hints(screen, self.pad(), (cx, panel.bottom - 22), font=self.font, outline=SHADOW)
 
     def _label(
         self,

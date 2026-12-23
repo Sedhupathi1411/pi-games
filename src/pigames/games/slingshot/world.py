@@ -145,6 +145,7 @@ class World:
     ship: Ship = field(default_factory=Ship)
     taken: list[bool] = field(default_factory=list)
     checkpoint: tuple[int, float, int] = (0, 0.0, 1)  # station, angle, spin
+    events: list[str] = field(default_factory=list)  # what happened in the last step
 
     def __post_init__(self) -> None:
         self._restart()
@@ -165,6 +166,7 @@ class World:
         return self.level.hazards[index].position(self.time, self.level.stations)
 
     def step(self, dt: float, *, launch: bool = False) -> None:
+        self.events.clear()
         if launch and self.status is Status.PLAYING and self.ship.station is not None:
             self._launch()
         while dt > 1e-9 and self.status is not Status.CLEARED:
@@ -213,6 +215,7 @@ class World:
         assert ship.station is not None
         self.checkpoint = (ship.station, ship.angle, ship.spin)
         ship.left, ship.station, ship.flight = ship.station, None, 0.0
+        self.events.append("launch")
         ship.vx = FLIGHT_SPEED * math.cos(ship.heading)
         ship.vy = FLIGHT_SPEED * math.sin(ship.heading)
 
@@ -267,12 +270,16 @@ class World:
         self._place_on_orbit()
         if self.level.stations[index].exit:
             self.status = Status.CLEARED
+            self.events.append("cleared")
+        else:
+            self.events.append("caught")
 
     def _collect(self) -> None:
         reach = SHIP_RADIUS + CRYSTAL_RADIUS
         for index, crystal in enumerate(self.level.crystals):
             if not self.taken[index] and math.dist((self.ship.x, self.ship.y), crystal) < reach:
                 self.taken[index] = True
+                self.events.append("crystal")
 
     def _check_hazards(self) -> None:
         if self.shield > 0:
@@ -288,6 +295,7 @@ class World:
         self.ships -= 1
         self.wreck = (self.ship.x, self.ship.y)
         self.lost = lost
+        self.events.append("failed" if self.ships == 0 else "lost" if lost else "crash")
         self.respawn_in = self.crash_delay
 
     def _respawn(self) -> None:

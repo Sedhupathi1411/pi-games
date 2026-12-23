@@ -43,3 +43,54 @@ filter = "smooth"
 
 [[build]]
 source = "pixelify-sans/PixelifySans.ttf" # crisp at 16 / 24 / 32 / 48
+
+[[sound]]
+name = "select"
+wave = "square"
+notes = [660]
+seconds = 0.05
+volume = 0.3
+
+[[sound]]
+name = "flap"
+wave = "triangle"
+notes = [300, 480]
+slide = true
+seconds = 0.09
+volume = 0.5
+
+[[sound]]
+name = "gate"
+wave = "triangle"
+notes = [880]
+seconds = 0.07
+volume = 0.5
+
+[[sound]]
+name = "star"
+wave = "square"
+notes = [988, 1319]
+seconds = 0.16
+volume = 0.35
+
+[[sound]]
+name = "gold"
+wave = "square"
+notes = [988, 1319, 1760]
+seconds = 0.28
+volume = 0.4
+
+[[sound]]
+name = "crash"
+wave = "noise"
+notes = [3500, 300]
+slide = true
+seconds = 0.5
+volume = 0.8
+
+[[sound]]
+name = "record"
+wave = "square"
+notes = [523, 659, 784, 1047]
+seconds = 0.6
+volume = 0.4

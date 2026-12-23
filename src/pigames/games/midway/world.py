@@ -66,6 +66,7 @@ SINK_DEPTH = 60.0
 # --- crosshair, gun, wind -------------------------------------------------------
 
 AIM_START, AIM_ACCEL, AIM_MAX = 80.0, 900.0, 320.0  # px/s, px/s^2, px/s: precise taps, fast sweeps
+DRAG = 1.3  # screen pixels per phone pixel: a sweep from side to side takes one long drag
 CLIP = 6
 RELOAD_TIME = 0.6
 FIRE_COOLDOWN = 0.12
@@ -118,6 +119,11 @@ class Crosshair:
         velocity = min(AIM_MAX, AIM_START + AIM_ACCEL * self.held) * speed
         self.x = min(WIDTH - CURTAIN_X, max(CURTAIN_X, self.x + dx * velocity * dt))
         self.y = min(AIM_BOTTOM, max(AIM_TOP, self.y + dy * velocity * dt))
+
+    def drag(self, x: float, y: float) -> None:
+        """Move with a thumb on the phone, which went `x`, `y` phone pixels."""
+        self.x = min(WIDTH - CURTAIN_X, max(CURTAIN_X, self.x + x * DRAG))
+        self.y = min(AIM_BOTTOM, max(AIM_TOP, self.y + y * DRAG))
 
 
 @dataclass
@@ -263,7 +269,14 @@ class World:
     # --- stepping ---------------------------------------------------------------
 
     def step(
-        self, dt: float, *, dx: int = 0, dy: int = 0, fire: bool = False, reload: bool = False
+        self,
+        dt: float,
+        *,
+        dx: int = 0,
+        dy: int = 0,
+        dragged: tuple[float, float] = (0.0, 0.0),
+        fire: bool = False,
+        reload: bool = False,
     ) -> None:
         self.shots.clear()
         if self.over:
@@ -272,6 +285,7 @@ class World:
         self.time_left = max(0.0, self.time_left - dt)
         self.wind.step(dt)
         self.crosshair.step(dt, dx, dy, speed=self.aim_speed)
+        self.crosshair.drag(dragged[0] * self.aim_speed, dragged[1] * self.aim_speed)
         self.gun.step(dt)
         self._move_targets(dt)
         if reload:
