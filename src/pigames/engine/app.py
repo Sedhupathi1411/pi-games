@@ -6,6 +6,7 @@ taking the whole console down.
 """
 
 import logging
+from collections.abc import Mapping
 from typing import NamedTuple
 
 import pygame
@@ -13,7 +14,7 @@ import pygame
 from pigames import config
 from pigames.engine.controls import Controls
 from pigames.engine.game import Game
-from pigames.engine.remote import Remote
+from pigames.engine.remote import CHOOSE, Remote
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +38,11 @@ class App:
         self._stack: list[_Open] = []
         self._system = Controls({"exit": config.EXIT_KEY})
         self._remote = Remote.from_environment()
+        self.games: Mapping[str, type[Game]] = {}  # what a phone can choose from
+
+    @property
+    def has_phone(self) -> bool:
+        return self._remote is not None
 
     @property
     def current(self) -> Game:
@@ -47,13 +53,28 @@ class App:
             raise ValueError(f"{game.__name__} binds {config.EXIT_KEY!r}, reserved for exit")
         self._stack.append(_Open(game(self), self._view(game.size)))
 
-    def close(self) -> None:
-        self._stack.pop()
+    def close(self, *, error: bool = False) -> None:
+        closed = self._stack.pop().game
+        if self._remote and len(self._stack) == 1:
+            self._remote.ended(closed.key(), error=error)
         self._system.reset()
         if self._stack:
             self.current.input.reset()  # it missed every key event while covered
         else:
             self.quit()
+
+    def choose(self, name: str | None) -> None:
+        """The phone picked another game, or none. Everything above the lobby closes."""
+        del self._stack[1:]
+        self._system.reset()
+        if name is None:
+            return
+        try:
+            self.open(self.games[name])
+        except Exception:
+            log.exception("can't open %r", name)
+            if self._remote:
+                self._remote.ended(name, error=True)
 
     def quit(self, code: int = 0) -> None:
         self.exit_code = code
@@ -83,6 +104,9 @@ class App:
         for event in phone + pygame.event.get():
             if event.type == pygame.QUIT:
                 self.quit()
+            if event.type == CHOOSE:
+                self.choose(event.game)
+                game, view = self._stack[-1]
             game.input.handle(event)
             self._system.handle(event)
 
@@ -100,6 +124,6 @@ class App:
             if len(self._stack) == 1:
                 raise  # the menu itself is broken; let systemd restart us
             log.exception("%s crashed; returning to menu", game.title)
-            self.close()
+            self.close(error=True)
             return
         pygame.display.flip()

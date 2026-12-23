@@ -4,6 +4,7 @@
 controls = 1
 name = "Pi Games"
 setup = "uv sync --frozen --no-dev"
+keep_running = true  # after a game it waits for the next one, which then opens much faster
 run = ".venv/bin/pigames --fullscreen --game {game}"
 
 [games.latchkey]

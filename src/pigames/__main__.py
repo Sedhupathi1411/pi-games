@@ -10,6 +10,7 @@ from pigames import config
 from pigames.engine.app import App
 from pigames.engine.game import Game
 from pigames.games import discover
+from pigames.lobby import Lobby
 from pigames.menu import Menu
 
 
@@ -23,12 +24,15 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
     first: type[Game] = Menu
+    by_name = {game.key(): game for game in discover()} if args.game else {}
     if args.game:
-        by_name = {game.key(): game for game in discover()}
         if args.game not in by_name:
             parser.error(f"unknown game {args.game!r}; available: {', '.join(sorted(by_name))}")
         first = by_name[args.game]
     app = App(fullscreen=args.fullscreen)
+    if app.has_phone:
+        app.games = by_name
+        app.open(Lobby)
     if args.screenshot:
         app.open(first)
         for _ in range(args.frames):

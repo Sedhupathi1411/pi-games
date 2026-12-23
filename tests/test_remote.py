@@ -13,6 +13,7 @@ from pigames.engine.app import App
 from pigames.engine.game import Game
 from pigames.engine.remote import KEYS, Remote
 from pigames.games import discover
+from pigames.lobby import Lobby
 
 Phone = tuple[socket.socket, Remote]
 
@@ -68,6 +69,44 @@ def test_phone_plays_and_pauses_a_game(phone: Phone) -> None:
     game = app.current
     assert isinstance(game, Counter)
     assert (game.jumps, game.updates) == (1, 1)
+
+
+class Crashes(Counter):
+    def update(self, dt: float) -> None:
+        raise RuntimeError("boom")
+
+
+class WontOpen(Counter):
+    def setup(self) -> None:
+        raise RuntimeError("boom")
+
+
+def test_phone_switches_games_without_a_restart(phone: Phone) -> None:
+    ours, remote = phone
+    ours.settimeout(1)
+    app = App(fullscreen=False)
+    app._remote = remote
+    app.games = {"counter": Counter, "crashes": Crashes, "wont_open": WontOpen}
+    app.open(Lobby)
+    app.open(Counter)
+
+    def say(**message: object) -> Game:
+        ours.send(json.dumps(message).encode() + b"\n")
+        app.tick(0.01)
+        return app.current
+
+    before = app.current
+    say(pause=True)
+    after = say(game="counter")  # restart, which also ends the pause
+    assert isinstance(after, Counter)
+    assert after is not before
+    assert after.updates == 1
+    assert isinstance(say(game=None), Lobby)
+    for name in ("crashes", "wont_open", "missing"):
+        assert isinstance(say(game=name), Lobby)
+        answer = json.loads(ours.recv(999))
+        assert answer["error"] is True
+    assert app.exit_code is None
 
 
 def test_manifest_covers_every_game_and_control() -> None:

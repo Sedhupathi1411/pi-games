@@ -4,6 +4,9 @@ Pi TV starts a game with PITV_SOCKET set to a Unix socket. Each line it sends is
 
     {"button": "a", "down": true}    up, down, left, right, a, b, x or y
     {"pause": true}                  the phone shows its pause menu
+    {"game": "snake"}                open this game, or null to close the current one
+
+and we answer {"ended": "snake", "error": false} when a game closes on its own.
 
 Buttons become the same key events a keyboard makes, so games don't know the difference.
 """
@@ -28,6 +31,8 @@ KEYS = {
     "x": pygame.K_u,
     "y": pygame.K_i,
 }
+
+CHOOSE = pygame.event.custom_type()  # with .game: str | None
 
 
 class Remote:
@@ -55,12 +60,21 @@ class Remote:
                 message = json.loads(line)
                 if "pause" in message:
                     self.paused = bool(message["pause"])
+                elif "game" in message:
+                    self.paused = False
+                    events.append(pygame.event.Event(CHOOSE, game=message["game"]))
                 elif message.get("button") in KEYS:
                     kind = pygame.KEYDOWN if message["down"] else pygame.KEYUP
                     events.append(pygame.event.Event(kind, key=KEYS[message["button"]]))
             except (ValueError, KeyError, TypeError, AttributeError):
                 log.warning("ignored from the phone: %r", line[:100])
         return events
+
+    def ended(self, game: str, *, error: bool) -> None:
+        try:
+            self._connection.send(json.dumps({"ended": game, "error": error}).encode() + b"\n")
+        except OSError as problem:
+            log.warning("couldn't tell the phone: %s", problem)
 
     def _lines(self) -> list[bytes]:
         try:
