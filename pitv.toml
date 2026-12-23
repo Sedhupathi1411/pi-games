@@ -1,0 +1,37 @@
+# Lets Pi TV (https://github.com/Sedhupathi1411/rpi-setup) install and start these games, with
+# a phone as the controller. `layout` is the controller the phone shows and `buttons` names its
+# round buttons. In a game they arrive as letters: a = j, b = k, x = u, y = i, pad = w a s d.
+controls = 1
+name = "Pi Games"
+setup = "uv sync --frozen --no-dev"
+run = ".venv/bin/pigames --fullscreen --game {game}"
+
+[games.latchkey]
+title = "Latchkey"
+layout = "dpad"
+buttons = { a = "Jump" }
+
+[games.broadside]
+title = "Broadside"
+layout = "dpad"
+buttons = { a = "Fire" }
+
+[games.midway]
+title = "Midway"
+layout = "dpad"
+buttons = { a = "Fire", b = "Reload" }
+
+[games.slingshot]
+title = "Slingshot"
+layout = "dpad"
+buttons = { a = "Launch" }
+
+[games.updraft]
+title = "Updraft"
+layout = "dpad"
+buttons = { a = "Fly" }
+
+[games.snake]
+title = "Snake"
+layout = "dpad"
+buttons = { a = "Restart" }

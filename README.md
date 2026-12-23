@@ -86,6 +86,11 @@ dtoverlay=gpio-key,gpio=27,keycode=36,label="j"   # KEY_J = 36
 
 Keycodes are in `/usr/include/linux/input-event-codes.h`.
 
+**With a phone:** [Pi TV](https://github.com/Sedhupathi1411/rpi-setup) reads `pitv.toml`, shows
+the controller named there on the phone, and sends its buttons over a socket
+(`engine/remote.py`). A new game needs an entry in `pitv.toml`; a test checks that it covers
+every control.
+
 ### Staying within the Pi Zero 2 W's limits
 
 The Pi has 4x 1 GHz Cortex-A53 cores and 512 MB of RAM:

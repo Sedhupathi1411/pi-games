@@ -13,6 +13,7 @@ import pygame
 from pigames import config
 from pigames.engine.controls import Controls
 from pigames.engine.game import Game
+from pigames.engine.remote import Remote
 
 log = logging.getLogger(__name__)
 
@@ -35,6 +36,7 @@ class App:
         self.exit_code: int | None = None
         self._stack: list[_Open] = []
         self._system = Controls({"exit": config.EXIT_KEY})
+        self._remote = Remote.from_environment()
 
     @property
     def current(self) -> Game:
@@ -77,7 +79,8 @@ class App:
         game, view = self._stack[-1]
         game.input.new_frame(dt)
         self._system.new_frame(dt)
-        for event in pygame.event.get():
+        phone = self._remote.events() if self._remote else []
+        for event in phone + pygame.event.get():
             if event.type == pygame.QUIT:
                 self.quit()
             game.input.handle(event)
@@ -87,8 +90,10 @@ class App:
             self.close()
             return
 
+        paused = self._remote is not None and self._remote.paused
         try:
-            game.update(dt)
+            if not paused:
+                game.update(dt)
             self.screen.fill(BACKGROUND)
             game.draw(view)
         except Exception:
