@@ -6,30 +6,31 @@ name = "Pi Games"
 setup = "uv sync --frozen --no-dev"
 keep_running = true  # after a game it waits for the next one, which then opens much faster
 sounds = "src/pigames/games/{game}/assets/sounds"  # .wav files, played on the phone
+images = "thumbnails/{game}.png"  # 16:9, shown in the list of games
 run = ".venv/bin/pigames --fullscreen --game {game}"
 
 [games.latchkey]
-title = "Latchkey"
+title = "Key Quest"
 layout = "stick"
 buttons = { a = "Jump" }
 
 [games.broadside]
-title = "Broadside"
+title = "Pirate Battle"
 layout = "dpad"
 buttons = { a = "Fire" }
 
 [games.midway]
-title = "Midway"
+title = "Shooting Gallery"
 layout = "dpad"
 buttons = { a = "Fire", b = "Reload" }
 
 [games.slingshot]
-title = "Slingshot"
+title = "Space Slingshot"
 layout = "dpad"
 buttons = { a = "Launch" }
 
 [games.updraft]
-title = "Updraft"
+title = "Little Plane"
 layout = "dpad"
 buttons = { a = "Fly" }
 

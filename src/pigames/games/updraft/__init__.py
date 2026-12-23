@@ -42,7 +42,7 @@ PAPER = (250, 250, 250)
 
 
 class Updraft(Game):
-    title = "Updraft"
+    title = "Little Plane"
     controls = {"fly": "j", "up": "w", "down": "s", "left": "a", "right": "d"}
 
     def setup(self) -> None:

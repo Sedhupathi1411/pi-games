@@ -130,7 +130,7 @@ class LevelInfo:
 
 
 class Latchkey(Game):
-    title = "Latchkey"
+    title = "Key Quest"
     controls = {"left": "a", "right": "d", "up": "w", "down": "s", "jump": "j", "back": "k"}
     buzzes = {
         "spring": (30,),
@@ -391,7 +391,7 @@ class Latchkey(Game):
 
     def _draw_select(self, screen: pygame.Surface) -> None:
         screen.blit(self.menu_background, (0, 0))
-        self._label(screen, "Latchkey", (WIDTH // 2, 16), 48)
+        self._label(screen, self.title, (WIDTH // 2, 16), 48)
         self._label(screen, "Carry the key to the door", (WIDTH // 2, 74), 16)
         card_w, gap = 96, 6
         left = (WIDTH - len(self.levels) * (card_w + gap) + gap) // 2

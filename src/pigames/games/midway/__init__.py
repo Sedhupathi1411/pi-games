@@ -51,7 +51,7 @@ GOLD = (255, 204, 0)
 
 
 class Midway(Game):
-    title = "Midway"
+    title = "Shooting Gallery"
     controls = {"up": "w", "down": "s", "left": "a", "right": "d", "fire": "j", "reload": "k"}
 
     def setup(self) -> None:

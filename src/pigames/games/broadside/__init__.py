@@ -122,7 +122,7 @@ def island_tile(island: Island, col: int, row: int) -> int:
 
 
 class Broadside(Game):
-    title = "Broadside"
+    title = "Pirate Battle"
     controls = {"left": "a", "right": "d", "up": "w", "down": "s", "fire": "j"}
 
     def setup(self) -> None:
@@ -416,7 +416,7 @@ class Broadside(Game):
 
     def _draw_select(self, screen: pygame.Surface) -> None:
         screen.blit(self.menu_background, (0, 0))
-        self._label(screen, "Broadside", (WIDTH // 2, 14), 48)
+        self._label(screen, self.title, (WIDTH // 2, 14), 48)
         self._label(
             screen, "Your cannons fire from the sides. Sink them all.", (WIDTH // 2, 72), 16
         )

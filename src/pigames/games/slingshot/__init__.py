@@ -62,7 +62,7 @@ def dotted_ring(radius: float, color: tuple[int, int, int]) -> pygame.Surface:
 
 
 class Slingshot(Game):
-    title = "Slingshot"
+    title = "Space Slingshot"
     controls = {"launch": "j", "left": "a", "right": "d", "up": "w", "down": "s"}
 
     def setup(self) -> None:
@@ -284,7 +284,7 @@ class Slingshot(Game):
         self._label(screen, _clock(w.time, tenths=False), (WIDTH - 10, 6), 16, anchor="topright")
 
     def _draw_select(self, screen: pygame.Surface) -> None:
-        self._label(screen, "Slingshot", (WIDTH // 2, 14), 48)
+        self._label(screen, self.title, (WIDTH // 2, 14), 48)
         self._label(screen, "Circle, let go, get caught. Reach the gold station",
                     (WIDTH // 2, 70), 16, color=DIM)  # fmt: skip
         card_w, gap = 70, 6

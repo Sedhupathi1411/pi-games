@@ -172,10 +172,12 @@ def test_speaker_takes_over_from_the_phone(phone: Phone) -> None:
 
 
 def test_manifest_covers_every_game_and_control() -> None:
-    manifest = tomllib.loads((Path(__file__).parents[1] / "pitv.toml").read_text())
+    root = Path(__file__).parents[1]
+    manifest = tomllib.loads((root / "pitv.toml").read_text())
     games = {game.key(): game for game in discover()}
     assert set(manifest["games"]) == set(games)
     for key, entry in manifest["games"].items():
         letters = {pygame.key.name(key) for key in KEYS.values()}
         assert set(games[key].controls.values()) <= letters, key
         assert entry["title"] == games[key].title
+        assert (root / manifest["images"].replace("{game}", key)).is_file()
