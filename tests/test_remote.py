@@ -181,3 +181,15 @@ def test_manifest_covers_every_game_and_control() -> None:
         assert set(games[key].controls.values()) <= letters, key
         assert entry["title"] == games[key].title
         assert (root / manifest["images"].replace("{game}", key)).is_file()
+
+
+def test_lobby_text_is_centred() -> None:
+    app = App(fullscreen=False)
+    app.open(Lobby)
+    app.tick(0.01)
+    drawn = pygame.mask.from_threshold(app.screen, (240, 240, 240), (60, 60, 60))
+    boxes = drawn.get_bounding_rects()
+    box = boxes[0].unionall(boxes[1:])
+    x, y = app.screen.get_rect().center
+    assert abs(box.centerx - x) <= 3
+    assert abs(box.centery - y) <= 6

@@ -10,4 +10,5 @@ class Lobby(Game):
     controls = {}
 
     def draw(self, screen: pygame.Surface) -> None:
-        text.draw(screen, "Choose a game on your phone", screen.get_rect().center)
+        center = screen.get_rect().center
+        text.draw(screen, "Choose a game on your phone", center, anchor="center")
