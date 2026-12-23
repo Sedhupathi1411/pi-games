@@ -4,13 +4,14 @@ Pi TV starts a game with PITV_SOCKET set to a Unix socket. Each line it sends is
 
     {"button": "a", "down": true}    up, down, left, right, a, b, x or y
     {"pause": true}                  the phone shows its pause menu
+    {"speaker": true}                a speaker is connected to the Pi: play sounds there
     {"game": "snake"}                open this game, or null to close the current one
 
 It hears from us, each time with the "game" it is about:
 
     {"ended": true, "error": false}                             the game closed on its own
     {"directions": ["left", "right"], "buttons": {"a": "Jump"}} what works now; hide the rest
-    {"effect": "coin", "buzz": [20, 40, 20]}                    play this sound, vibrate
+    {"effect": "coin", "buzz": [20, 40, 20]}                    play this sound (or ""), vibrate
 
 Buttons become the same key events a keyboard makes, so games don't know the difference.
 """
@@ -44,6 +45,7 @@ class Remote:
     def __init__(self, connection: socket.socket) -> None:
         connection.setblocking(False)
         self.paused = False
+        self.speaker = False
         self._connection = connection
         self._partial = b""
 
@@ -65,6 +67,8 @@ class Remote:
                 message = json.loads(line)
                 if "pause" in message:
                     self.paused = bool(message["pause"])
+                elif "speaker" in message:
+                    self.speaker = bool(message["speaker"])
                 elif "game" in message:
                     self.paused = False
                     events.append(pygame.event.Event(CHOOSE, game=message["game"]))

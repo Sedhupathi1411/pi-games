@@ -1,7 +1,9 @@
 """The one class every game (and the menu) extends."""
 
+import sys
 from collections.abc import Mapping
 from functools import cached_property
+from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
 import pygame
@@ -49,13 +51,17 @@ class Game:
         """Stable id: the game's module/package name, e.g. "snake"."""
         return cls.__module__.removeprefix("pigames.games.").split(".")[0]
 
+    @classmethod
+    def folder(cls) -> Path:
+        return Path(sys.modules[cls.__module__].__file__ or "").parent
+
     @cached_property
     def storage(self) -> Storage:
         """Settings and high scores that survive reboots."""
         return Storage(self.key())
 
     def effect(self, name: str) -> None:
-        """Plays assets/sounds/<name>.wav and `buzzes[name]` on the phone, whichever exist."""
+        """Plays assets/sounds/<name>.wav and vibrates `buzzes[name]`, whichever exist."""
         self.app.effect(name, self.buzzes.get(name, ()))
 
     def pad(self) -> Pad | None:

@@ -8,8 +8,8 @@ See README.md for the workflow.
 
 - Python 3.13 (matches Trixie). pygame-ce. Run `make check` before calling work done.
 - Favour obvious, local code over clever abstractions: one concept, one place.
-- No audio on the Pi: Bluetooth sound slows its Wi-Fi so much that the phone's buttons arrive up
-  to 2 s late. Sounds and vibration happen on the phone (see Phone).
+- Games never touch `pygame.mixer`: `self.effect()` plays on the speaker connected to the Pi, or on
+  the phone if there is none (`engine/speaker.py`).
 
 ### Screen
 

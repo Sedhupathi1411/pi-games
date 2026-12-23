@@ -17,6 +17,7 @@ from pigames.engine.controls import Controls
 from pigames.engine.game import Game
 from pigames.engine.pad import Pad
 from pigames.engine.remote import CHOOSE, Remote
+from pigames.engine.speaker import Speaker
 
 log = logging.getLogger(__name__)
 
@@ -40,6 +41,7 @@ class App:
         self._stack: list[_Open] = []
         self._system = Controls({"exit": config.EXIT_KEY})
         self._remote = Remote.from_environment()
+        self._speaker = Speaker()
         self._pad: Pad | None = None  # what the phone was last told
         self._dim = pygame.Surface(self.screen.get_size()).convert()
         self._dim.set_alpha(150)
@@ -57,6 +59,7 @@ class App:
         if config.EXIT_KEY in game.controls.values():
             raise ValueError(f"{game.__name__} binds {config.EXIT_KEY!r}, reserved for exit")
         self._stack.append(_Open(game(self), self._view(game.size)))
+        self._speaker.load(game.folder() / "assets" / "sounds")
 
     def close(self, *, error: bool = False) -> None:
         closed = self._stack.pop().game
@@ -83,8 +86,10 @@ class App:
                 self._remote.tell(name, ended=True, error=True)
 
     def effect(self, name: str, buzz: Sequence[int]) -> None:
-        if self._remote:
-            self._remote.tell(self.current.key(), effect=name, buzz=list(buzz))
+        """Sound from the speaker if there is one, else from the phone, which also vibrates."""
+        on_phone = "" if self._speaker.play(name) else name
+        if self._remote and (on_phone or buzz):
+            self._remote.tell(self.current.key(), effect=on_phone, buzz=list(buzz))
 
     def _show_pad(self, game: Game) -> None:
         pad = game.pad()
@@ -117,6 +122,8 @@ class App:
         game.input.new_frame(dt)
         self._system.new_frame(dt)
         phone = self._remote.events() if self._remote else []
+        if self._remote and self._remote.speaker != self._speaker.wanted:
+            self._speaker.turn(self._remote.speaker)
         for event in phone + pygame.event.get():
             if event.type == pygame.QUIT:
                 self.quit()

@@ -1,7 +1,9 @@
 """The phone controller: messages from Pi TV become ordinary key events."""
 
+import contextlib
 import json
 import socket
+import time
 import tomllib
 from collections.abc import Iterator
 from pathlib import Path
@@ -14,6 +16,7 @@ from pigames.engine.game import Game
 from pigames.engine.pad import Pad
 from pigames.engine.remote import KEYS, Remote
 from pigames.games import discover
+from pigames.games.latchkey import Latchkey
 from pigames.lobby import Lobby
 
 Phone = tuple[socket.socket, Remote]
@@ -136,6 +139,36 @@ def test_game_tells_the_phone_what_to_show_and_play(phone: Phone) -> None:
         {"directions": [], "buttons": {"a": "Jump"}},
         {"directions": ["left", "right"], "buttons": {"b": "Back"}},
     ]
+
+
+def test_speaker_takes_over_from_the_phone(phone: Phone) -> None:
+    ours, remote = phone
+    ours.settimeout(0.05)
+    app = App(fullscreen=False)
+    app._remote = remote
+    app.open(Lobby)
+    app.open(Latchkey)
+
+    def phone_plays(speaker: bool) -> bool:
+        """What it settles on: opening a speaker takes a moment."""
+        ours.send(json.dumps({"speaker": speaker}).encode() + b"\n")
+        app.tick(0.01)
+        time.sleep(0.5)
+        with contextlib.suppress(TimeoutError):
+            while ours.recv(9999):
+                pass
+        app.effect("coin", ())
+        app.effect("hurt", (120,))
+        lines = [json.loads(line) for line in ours.recv(9999).splitlines()]
+        assert lines[-1]["buzz"] == [120]  # always on the phone
+        assert len(lines) == (1 if speaker else 2)
+        return bool(lines[-1]["effect"])
+
+    assert phone_plays(speaker=False)
+    assert not phone_plays(speaker=True)
+    assert phone_plays(speaker=False)
+    assert not phone_plays(speaker=True)
+    app._speaker.turn(False)
 
 
 def test_manifest_covers_every_game_and_control() -> None:
