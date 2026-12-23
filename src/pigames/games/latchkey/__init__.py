@@ -12,8 +12,9 @@ from pathlib import Path
 import pygame
 
 from pigames.config import HEIGHT, WIDTH
-from pigames.engine import Game, text
+from pigames.engine import Game, Pad, text
 from pigames.engine.assets import Assets
+from pigames.engine.pad import draw_hints
 from pigames.engine.progress import Progress
 from pigames.engine.tilemap import TileMap
 from pigames.games.latchkey.world import (
@@ -62,6 +63,12 @@ DECOR = {"m": 128, "n": 145, "r": 106, "<": 87, ">": 88, "i": 85}  # any theme
 HORIZON_Y = 200
 PARALLAX = 0.3
 INPUT_DELAY = 0.6  # seconds before an end screen accepts input: a panic press won't skip it
+
+CHOOSE = Pad(left_right="Level", up_down="Alien", a="Play")
+PLAY = Pad(left_right="Run", up_down="Climb", a="Jump")
+NEXT = Pad(a="Next level", b="Levels")
+RETRY = Pad(a="Try again", b="Levels")
+DONE = Pad(a="Levels")
 
 INK = (40, 30, 50)
 PAPER = (250, 248, 240)
@@ -124,7 +131,17 @@ class LevelInfo:
 
 class Latchkey(Game):
     title = "Latchkey"
-    controls = {"left": "a", "right": "d", "up": "w", "down": "s", "jump": "j"}
+    controls = {"left": "a", "right": "d", "up": "w", "down": "s", "jump": "j", "back": "k"}
+    buzzes = {
+        "spring": (30,),
+        "stomp": (40,),
+        "checkpoint": (30,),
+        "key": (30, 50, 30),
+        "gem": (25,),
+        "hurt": (120,),
+        "failed": (300,),
+        "cleared": (40, 60, 40, 60, 150),
+    }
 
     def setup(self) -> None:
         self.font = assets.path("PixelifySans.ttf")
@@ -150,6 +167,15 @@ class Latchkey(Game):
         self.ended_at = 0.0
         self.records: set[str] = set()
 
+    def pad(self) -> Pad:
+        if self.state == "select":
+            return CHOOSE
+        if self.state == "playing":
+            return PLAY
+        if self.state == "failed":
+            return RETRY
+        return DONE if self.selected == len(self.levels) - 1 else NEXT
+
     # --- screens & input ----------------------------------------------------
 
     def update(self, dt: float) -> None:
@@ -167,18 +193,22 @@ class Latchkey(Game):
                     self.state = "select"
                 else:
                     self._start(self.selected)
-            elif self.input.pressed("down"):
+            elif self.input.pressed("back"):
                 self.state = "select"
 
     def _update_select(self) -> None:
         step = self.input.pressed("right") - self.input.pressed("left")
+        before = self.selected, self.alien
         self.selected = max(0, min(self.progress.unlocked - 1, self.selected + step))
         turn = self.input.pressed("down") - self.input.pressed("up")
         if turn:
             names = list(ALIENS)
             self.alien = names[(names.index(self.alien) + turn) % len(names)]
             self.storage.set("alien", self.alien)
+        if (self.selected, self.alien) != before:
+            self.effect("select")
         if self.input.pressed("jump"):
+            self.effect("start")
             self._start(self.selected)
 
     def _update_playing(self, dt: float) -> None:
@@ -188,6 +218,8 @@ class Latchkey(Game):
             jump=self.input.pressed("jump"), jump_held=held("jump"),
         )  # fmt: skip
         self.world.step(dt, intent)
+        for event in self.world.events:
+            self.effect(event)
         self._follow_camera(dt)
         if self.world.status is Status.CLEARED:
             w = self.world
@@ -385,8 +417,8 @@ class Latchkey(Game):
         alien = self.chars[1][stand]
         self._label(screen, self.levels[self.selected].about, (WIDTH // 2, 240), 16)
         screen.blit(alien, alien.get_rect(midbottom=(WIDTH // 2, 306)))
-        self._label(screen, f"W S  {self.alien}", (WIDTH // 2 + 40, 280), 16, anchor="topleft")
-        self._label(screen, "A D level    J play    hold Q menu", (WIDTH // 2, 320), 16)
+        self._label(screen, self.alien, (WIDTH // 2 + 40, 280), 16, anchor="topleft")
+        self._hints(screen, (WIDTH // 2, 330))
 
     def _draw_cleared(self, screen: pygame.Surface) -> None:
         w = self.world
@@ -405,9 +437,7 @@ class Latchkey(Game):
             record = "  best!" if name in self.records else ""
             self._label(screen, line + record, (cx, panel.y + 60 + i * 26), 24)
         if self.clock - self.ended_at > INPUT_DELAY:
-            last = self.selected == len(self.levels) - 1
-            hint = "J levels" if last else "J next level    S levels"
-            self._label(screen, hint, (cx, panel.bottom - 30), 16)
+            self._hints(screen, (cx, panel.bottom - 22))
 
     def _draw_failed(self, screen: pygame.Surface) -> None:
         panel = pygame.Rect(0, 0, 300, 120)
@@ -416,7 +446,10 @@ class Latchkey(Game):
         pygame.draw.rect(screen, INK, panel, width=3, border_radius=8)
         self._label(screen, "Out of hearts", (panel.centerx, panel.y + 16), 32)
         if self.clock - self.ended_at > INPUT_DELAY:
-            self._label(screen, "J retry    S levels", (panel.centerx, panel.bottom - 34), 16)
+            self._hints(screen, (panel.centerx, panel.bottom - 26))
+
+    def _hints(self, screen: pygame.Surface, center: tuple[int, int]) -> None:
+        draw_hints(screen, self.pad(), center, font=self.font, color=INK, outline=PAPER)
 
     def _label(
         self,

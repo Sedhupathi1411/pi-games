@@ -19,3 +19,100 @@ scale = 2
 
 [[build]]
 source = "pixelify-sans/PixelifySans.ttf" # crisp at 16 / 24 / 32 / 48
+
+# Sounds, made by engine/synth.py. They are named after the events in world.py.
+
+[[sound]]
+name = "select"
+wave = "square"
+notes = [660]
+seconds = 0.05
+volume = 0.3
+
+[[sound]]
+name = "start"
+wave = "square"
+notes = [523, 659, 784]
+seconds = 0.24
+volume = 0.4
+
+[[sound]]
+name = "jump"
+wave = "square"
+notes = [280, 620]
+slide = true
+seconds = 0.16
+volume = 0.35
+
+[[sound]]
+name = "spring"
+wave = "triangle"
+notes = [260, 1100]
+slide = true
+seconds = 0.28
+volume = 0.8
+
+[[sound]]
+name = "stomp"
+wave = "noise"
+notes = [5000, 900]
+slide = true
+seconds = 0.14
+volume = 0.7
+
+[[sound]]
+name = "coin"
+wave = "square"
+notes = [988, 1319]
+seconds = 0.2
+volume = 0.35
+
+[[sound]]
+name = "gem"
+wave = "triangle"
+notes = [784, 988, 1175, 1568]
+seconds = 0.34
+volume = 0.7
+
+[[sound]]
+name = "heart"
+wave = "triangle"
+notes = [523, 784, 1047]
+seconds = 0.32
+volume = 0.7
+
+[[sound]]
+name = "key"
+wave = "square"
+notes = [659, 880, 1319]
+seconds = 0.36
+volume = 0.4
+
+[[sound]]
+name = "checkpoint"
+wave = "triangle"
+notes = [587, 880]
+seconds = 0.3
+volume = 0.7
+
+[[sound]]
+name = "hurt"
+wave = "square"
+notes = [420, 110]
+slide = true
+seconds = 0.3
+volume = 0.5
+
+[[sound]]
+name = "failed"
+wave = "triangle"
+notes = [392, 330, 262, 196]
+seconds = 0.9
+volume = 0.8
+
+[[sound]]
+name = "cleared"
+wave = "square"
+notes = [523, 659, 784, 1047, 784, 1047]
+seconds = 0.9
+volume = 0.4

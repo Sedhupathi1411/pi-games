@@ -6,7 +6,11 @@ Pi TV starts a game with PITV_SOCKET set to a Unix socket. Each line it sends is
     {"pause": true}                  the phone shows its pause menu
     {"game": "snake"}                open this game, or null to close the current one
 
-and we answer {"ended": "snake", "error": false} when a game closes on its own.
+It hears from us, each time with the "game" it is about:
+
+    {"ended": true, "error": false}                             the game closed on its own
+    {"directions": ["left", "right"], "buttons": {"a": "Jump"}} what works now; hide the rest
+    {"effect": "coin", "buzz": [20, 40, 20]}                    play this sound, vibrate
 
 Buttons become the same key events a keyboard makes, so games don't know the difference.
 """
@@ -15,6 +19,7 @@ import json
 import logging
 import os
 import socket
+from typing import Any
 
 import pygame
 
@@ -70,9 +75,9 @@ class Remote:
                 log.warning("ignored from the phone: %r", line[:100])
         return events
 
-    def ended(self, game: str, *, error: bool) -> None:
+    def tell(self, game: str, **facts: Any) -> None:
         try:
-            self._connection.send(json.dumps({"ended": game, "error": error}).encode() + b"\n")
+            self._connection.send(json.dumps({"game": game} | facts).encode() + b"\n")
         except OSError as problem:
             log.warning("couldn't tell the phone: %s", problem)
 

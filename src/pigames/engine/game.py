@@ -8,6 +8,7 @@ import pygame
 
 from pigames import config
 from pigames.engine.controls import Controls
+from pigames.engine.pad import Pad
 from pigames.engine.storage import Storage
 
 if TYPE_CHECKING:
@@ -34,6 +35,10 @@ class Game:
     # Prefer the full screen; use e.g. (360, 360) or (202, 360) only if the game needs it.
     size: ClassVar[tuple[int, int]] = (config.WIDTH, config.HEIGHT)
 
+    # What `effect` makes the phone do besides playing the sound of that name: milliseconds of
+    # vibration, pause, vibration... Keep it for things that matter; buttons already tick.
+    buzzes: ClassVar[Mapping[str, tuple[int, ...]]] = {}
+
     def __init__(self, app: "App") -> None:
         self.app = app
         self.input = Controls(self.controls)
@@ -48,6 +53,15 @@ class Game:
     def storage(self) -> Storage:
         """Settings and high scores that survive reboots."""
         return Storage(self.key())
+
+    def effect(self, name: str) -> None:
+        """Plays assets/sounds/<name>.wav and `buzzes[name]` on the phone, whichever exist."""
+        self.app.effect(name, self.buzzes.get(name, ()))
+
+    def pad(self) -> Pad | None:
+        """The controls that work right now; the phone shows only those. Asked every frame, so
+        return ready-made ones. None keeps what pitv.toml says."""
+        return None
 
     def setup(self) -> None:
         """Called once when the game opens. Build your initial state here."""

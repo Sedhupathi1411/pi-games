@@ -1,5 +1,7 @@
 # Credits
 
+The sound effects are our own, made by `src/pigames/engine/synth.py`.
+
 Third-party assets used in this repo. The original files and their licenses are kept
 next to each game in `src/pigames/games/<game>/assets/original/` (the menu's in
 `src/pigames/menu/assets/original/`).

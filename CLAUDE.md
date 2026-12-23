@@ -8,7 +8,8 @@ See README.md for the workflow.
 
 - Python 3.13 (matches Trixie). pygame-ce. Run `make check` before calling work done.
 - Favour obvious, local code over clever abstractions: one concept, one place.
-- No audio stack. A piezo buzzer over GPIO is planned later.
+- No audio on the Pi: Bluetooth sound slows its Wi-Fi so much that the phone's buttons arrive up
+  to 2 s late. Sounds and vibration happen on the phone (see Phone).
 
 ### Screen
 
@@ -31,6 +32,17 @@ See README.md for the workflow.
   sprite sheets). Something two games need belongs in `engine/`, generic and tested.
 - Each game may ship its own font (a pixel .ttf in its assets). Draw text only via
   `text.draw(..., font=assets.path("x.ttf"))`. It caches; use multiples of the font's pixel size.
+
+### Phone (the controller, through Pi TV)
+
+- The player looks at the TV, not at the phone. Never name keys or letters on the screen: return a
+  `Pad` from `Game.pad()` for each state of the game, with only the controls that work in it, and
+  draw it with `engine/pad.py: draw_hints`.
+- `self.effect("coin")` plays `assets/sounds/coin.wav` and vibrates per `buzzes["coin"]`. Let the
+  world report events and pass them on (see Latchkey). Vibrate for things that matter only:
+  every button press already ticks.
+- Sounds are described in `assets.toml` and made by `make assets` (`engine/synth.py`).
+- `a` (letter j) is the main action, `b` (k) goes back. The engine draws the pause screen.
 
 ### Performance
 

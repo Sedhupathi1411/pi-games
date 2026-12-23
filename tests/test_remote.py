@@ -11,6 +11,7 @@ import pytest
 
 from pigames.engine.app import App
 from pigames.engine.game import Game
+from pigames.engine.pad import Pad
 from pigames.engine.remote import KEYS, Remote
 from pigames.games import discover
 from pigames.lobby import Lobby
@@ -109,12 +110,39 @@ def test_phone_switches_games_without_a_restart(phone: Phone) -> None:
     assert app.exit_code is None
 
 
+class Tells(Counter):
+    buzzes = {"hurt": (90,)}
+
+    def pad(self) -> Pad:
+        return Pad(a="Jump") if self.updates < 2 else Pad(left_right="Level", b="Back")
+
+    def update(self, dt: float) -> None:
+        super().update(dt)
+        if self.updates == 1:
+            self.effect("hurt")
+
+
+def test_game_tells_the_phone_what_to_show_and_play(phone: Phone) -> None:
+    ours, remote = phone
+    app = App(fullscreen=False)
+    app._remote = remote
+    app.open(Lobby)
+    app.open(Tells)
+    for _ in range(4):
+        app.tick(0.01)
+    lines = [json.loads(line) for line in ours.recv(9999).splitlines()]
+    assert [{k: v for k, v in line.items() if k != "game"} for line in lines] == [
+        {"effect": "hurt", "buzz": [90]},
+        {"directions": [], "buttons": {"a": "Jump"}},
+        {"directions": ["left", "right"], "buttons": {"b": "Back"}},
+    ]
+
+
 def test_manifest_covers_every_game_and_control() -> None:
     manifest = tomllib.loads((Path(__file__).parents[1] / "pitv.toml").read_text())
     games = {game.key(): game for game in discover()}
     assert set(manifest["games"]) == set(games)
     for key, entry in manifest["games"].items():
-        offered = {"up", "down", "left", "right"} | set(entry["buttons"])
-        letters = {pygame.key.name(KEYS[button]) for button in offered}
+        letters = {pygame.key.name(key) for key in KEYS.values()}
         assert set(games[key].controls.values()) <= letters, key
         assert entry["title"] == games[key].title

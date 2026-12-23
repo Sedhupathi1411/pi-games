@@ -1,7 +1,8 @@
-"""`make assets`: rebuild every game's (and the menu's) resized assets from its originals."""
+"""`make assets`: rebuild every game's (and the menu's) resized assets and its sounds."""
 
 from pathlib import Path
 
+from pigames.engine import synth
 from pigames.engine.assets import MANIFEST, build, plan
 
 PACKAGE = Path(__file__).parent
@@ -17,7 +18,10 @@ def main() -> None:
         jobs = plan(manifest.parent)
         for job in jobs:
             build(job)
-        print(f"{manifest.parent.name}: built {len(jobs)} file(s)")
+        sounds = synth.sound_files(manifest.parent)
+        for path, sound in sounds.items():
+            synth.write(path, sound)
+        print(f"{manifest.parent.name}: built {len(jobs)} file(s), {len(sounds)} sound(s)")
 
 
 if __name__ == "__main__":

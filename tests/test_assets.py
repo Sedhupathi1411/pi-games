@@ -4,6 +4,7 @@ import pygame
 import pytest
 
 from pigames.build_assets import manifests
+from pigames.engine import synth
 from pigames.engine.assets import MANIFEST, build, plan, target_size
 
 
@@ -41,4 +42,17 @@ def test_target_size(resize: dict[str, object], expected: tuple[int, int]) -> No
 @pytest.mark.parametrize("manifest", manifests(), ids=lambda p: p.parent.name)
 def test_built_assets_are_committed(manifest: Path) -> None:
     missing = [str(job.output) for job in plan(manifest.parent) if not job.output.exists()]
+    missing += [str(path) for path in synth.sound_files(manifest.parent) if not path.exists()]
     assert not missing, f"run `make assets`: {missing}"
+
+
+@pytest.mark.parametrize("wave", ["square", "triangle", "noise"])
+def test_sounds(wave: str) -> None:
+    for slide in (True, False):
+        sound = {"name": "x", "wave": wave, "notes": [200, 900], "slide": slide, "seconds": 0.1}
+        samples = synth.render(sound)
+        assert len(samples) == synth.RATE // 10
+        assert 0.2 < max(samples) <= 0.5
+        assert abs(samples[0]) < 0.01 and abs(samples[-1]) < 0.01  # no clicks
+    with pytest.raises(ValueError):
+        synth.render(sound | {"wave": "sine"})

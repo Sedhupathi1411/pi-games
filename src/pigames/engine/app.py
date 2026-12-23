@@ -6,14 +6,16 @@ taking the whole console down.
 """
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import NamedTuple
 
 import pygame
 
 from pigames import config
+from pigames.engine import text
 from pigames.engine.controls import Controls
 from pigames.engine.game import Game
+from pigames.engine.pad import Pad
 from pigames.engine.remote import CHOOSE, Remote
 
 log = logging.getLogger(__name__)
@@ -38,6 +40,9 @@ class App:
         self._stack: list[_Open] = []
         self._system = Controls({"exit": config.EXIT_KEY})
         self._remote = Remote.from_environment()
+        self._pad: Pad | None = None  # what the phone was last told
+        self._dim = pygame.Surface(self.screen.get_size()).convert()
+        self._dim.set_alpha(150)
         self.games: Mapping[str, type[Game]] = {}  # what a phone can choose from
 
     @property
@@ -56,7 +61,7 @@ class App:
     def close(self, *, error: bool = False) -> None:
         closed = self._stack.pop().game
         if self._remote and len(self._stack) == 1:
-            self._remote.ended(closed.key(), error=error)
+            self._remote.tell(closed.key(), ended=True, error=error)
         self._system.reset()
         if self._stack:
             self.current.input.reset()  # it missed every key event while covered
@@ -66,6 +71,7 @@ class App:
     def choose(self, name: str | None) -> None:
         """The phone picked another game, or none. Everything above the lobby closes."""
         del self._stack[1:]
+        self._pad = None
         self._system.reset()
         if name is None:
             return
@@ -74,7 +80,17 @@ class App:
         except Exception:
             log.exception("can't open %r", name)
             if self._remote:
-                self._remote.ended(name, error=True)
+                self._remote.tell(name, ended=True, error=True)
+
+    def effect(self, name: str, buzz: Sequence[int]) -> None:
+        if self._remote:
+            self._remote.tell(self.current.key(), effect=name, buzz=list(buzz))
+
+    def _show_pad(self, game: Game) -> None:
+        pad = game.pad()
+        if self._remote and pad is not None and pad != self._pad:
+            self._pad = pad
+            self._remote.tell(game.key(), **pad.message())
 
     def quit(self, code: int = 0) -> None:
         self.exit_code = code
@@ -118,6 +134,7 @@ class App:
         try:
             if not paused:
                 game.update(dt)
+                self._show_pad(game)
             self.screen.fill(BACKGROUND)
             game.draw(view)
         except Exception:
@@ -126,4 +143,13 @@ class App:
             log.exception("%s crashed; returning to menu", game.title)
             self.close(error=True)
             return
+        if paused:
+            self._draw_paused()
         pygame.display.flip()
+
+    def _draw_paused(self) -> None:
+        self.screen.blit(self._dim, (0, 0))
+        x, y = self.screen.get_rect().center
+        text.draw(self.screen, "Paused", (x, y - 16), size=48, anchor="center")
+        text.draw(self.screen, "Resume, restart or quit on your phone", (x, y + 24), size=20,
+                  anchor="center")  # fmt: skip

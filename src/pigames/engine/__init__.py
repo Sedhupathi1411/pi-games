@@ -2,5 +2,6 @@
 
 from pigames.engine import text
 from pigames.engine.game import Game
+from pigames.engine.pad import Pad
 
-__all__ = ["Game", "text"]
+__all__ = ["Game", "Pad", "text"]

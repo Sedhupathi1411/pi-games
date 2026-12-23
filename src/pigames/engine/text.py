@@ -7,7 +7,7 @@ from typing import Literal
 import pygame
 
 Color = tuple[int, int, int]
-Anchor = Literal["topleft", "midtop", "center", "topright"]
+Anchor = Literal["topleft", "midtop", "center", "midleft", "topright"]
 
 WHITE: Color = (240, 240, 240)
 GREY: Color = (120, 120, 120)
@@ -35,6 +35,11 @@ def draw(
     surface = _render(text, size, color, font, outline, smooth=smooth)
     rect = surface.get_rect(**{anchor: pos})
     screen.blit(surface, rect)
+
+
+@lru_cache(maxsize=256)
+def width(text: str, *, size: int = 24, font: Path | None = None) -> int:
+    return _font(font, size).size(NO_LIGATURE.join(text))[0]
 
 
 @lru_cache(maxsize=256)
